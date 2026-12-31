@@ -2,39 +2,50 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <!-- Prevents accidental zooming on folding touchscreens -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>FAMILY FUNb</title>
+  <title>Family Game Hub</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- Main Hub Header -->
   <header>
-    <h1>🎮 Family Game Night</h1>
-    <p>Tap a game to play!</p>
+    <h1>FAMILY GAME NIGHT</h1>
+    <p>Tap a game to play</p>
   </header>
 
   <!-- Game Selection Grid -->
   <main class="game-grid">
     
-    <!-- Game 1 Card -->
+    <!-- Game 1 Card (Grid / Board Icon) -->
     <button class="game-card" onclick="openGame('game1.html', 'Game 1')">
-      <span class="emoji">🎲</span>
+      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="8" y="8" width="48" height="48" rx="8"/>
+        <line x1="24" y1="8" x2="24" y2="56"/>
+        <line x1="40" y1="8" x2="40" y2="56"/>
+        <line x1="8" y1="24" x2="56" y2="24"/>
+        <line x1="8" y1="40" x2="56" y2="40"/>
+      </svg>
       <h2>Game 1</h2>
       <p>Tap to start</p>
     </button>
 
-    <!-- Game 2 Card -->
+    <!-- Game 2 Card (Cards / Match Icon) -->
     <button class="game-card" onclick="openGame('game2.html', 'Game 2')">
-      <span class="emoji">🧩</span>
+      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="14" width="32" height="42" rx="6"/>
+        <path d="M22 14V10a4 4 0 0 1 4-4h24a4 4 0 0 1 4 4v36a4 4 0 0 1-4 4h-8"/>
+        <polygon points="26,28 31,36 21,36" fill="#FFD700"/>
+      </svg>
       <h2>Game 2</h2>
       <p>Tap to start</p>
     </button>
 
-    <!-- Game 3 Card -->
+    <!-- Game 3 Card (Lightning / Quick Play Icon) -->
     <button class="game-card" onclick="openGame('game3.html', 'Game 3')">
-      <span class="emoji">🏆</span>
+      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="36,6 14,36 30,36 26,58 50,28 34,28"/>
+      </svg>
       <h2>Game 3</h2>
       <p>Tap to start</p>
     </button>
@@ -48,7 +59,6 @@
         <span id="modal-title">Game Title</span>
         <button class="close-btn" onclick="closeGame()">✕ Back to Games</button>
       </div>
-      <!-- Separate game files load inside this frame -->
       <iframe id="game-frame" src="" frameborder="0"></iframe>
     </div>
   </div>
@@ -66,7 +76,6 @@
 
     function closeGame() {
       modal.classList.add('hidden');
-      // Clears the iframe so game sounds/timers stop when closed
       gameFrame.src = ''; 
     }
   </script>
