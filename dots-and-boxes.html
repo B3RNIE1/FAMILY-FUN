@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Dots and Boxes</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+    }
+
+    /* Top Scoreboard & Turn Indicator */
+    .top-bar {
+      width: 100%;
+      max-width: 800px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .player-box {
+      flex: 1;
+      background-color: #141414;
+      border: 3px solid #333;
+      border-radius: 16px;
+      padding: 10px 18px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .player-box.p1.active {
+      border-color: #FFD700;
+      background-color: #241f00;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.35);
+    }
+
+    .player-box.p2.active {
+      border-color: #FFFFFF;
+      background-color: #222222;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.3);
+    }
+
+    .player-name {
+      font-size: 1.1rem;
+      font-weight: bold;
+      margin-bottom: 2px;
+    }
+
+    .p1 .player-name { color: #FFD700; }
+    .p2 .player-name { color: #FFFFFF; }
+
+    .player-score {
+      font-size: 2rem;
+      font-weight: bold;
+    }
+
+    .turn-banner {
+      font-size: 1.2rem;
+      font-weight: bold;
+      color: #FFD700;
+      text-align: center;
+      min-width: 160px;
+    }
+
+    /* Game Board Container */
+    .board-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      position: relative;
+    }
+
+    canvas {
+      display: block;
+      cursor: pointer;
+    }
+
+    /* Bottom Controls */
+    .controls {
+      display: flex;
+      gap: 14px;
+    }
+
+    .ctrl-btn {
+      background-color: #161616;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .ctrl-btn.active-size {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .ctrl-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Win Modal */
+    #win-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      text-align: center;
+    }
+
+    #win-overlay.hidden {
+      display: none;
+    }
+
+    #win-message {
+      font-size: 3rem;
+      color: #FFD700;
+      margin-bottom: 12px;
+    }
+
+    #final-score {
+      font-size: 1.5rem;
+      color: #e0e0e0;
+      margin-bottom: 28px;
+    }
+
+    .play-again-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 36px;
+      font-size: 1.4rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Scoreboard -->
+  <div class="top-bar">
+    <div id="p1-card" class="player-box p1 active">
+      <div class="player-name">YELLOW (P1)</div>
+      <div id="score-p1" class="player-score">0</div>
+    </div>
+
+    <div id="turn-text" class="turn-banner">Yellow's Turn</div>
+
+    <div id="p2-card" class="player-box p2">
+      <div class="player-name">WHITE (P2)</div>
+      <div id="score-p2" class="player-score">0</div>
+    </div>
+  </div>
+
+  <!-- Game Canvas -->
+  <div class="board-wrapper" id="wrapper">
+    <canvas id="board"></canvas>
+  </div>
+
+  <!-- Size & Reset Controls -->
+  <div class="controls">
+    <button id="btn-4" class="ctrl-btn active-size" onclick="setGridSize(4)">4×4 Quick</button>
+    <button id="btn-6" class="ctrl-btn" onclick="setGridSize(6)">6×6 Classic</button>
+    <button class="ctrl-btn" onclick="initGame()">Restart</button>
+  </div>
+
+  <!-- Win Overlay -->
+  <div id="win-overlay" class="hidden">
+    <h1 id="win-message">Yellow Wins!</h1>
+    <p id="final-score">10 - 6</p>
+    <button class="play-again-btn" onclick="initGame()">Play Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('board');
+    const ctx = canvas.getContext('2d');
+    const wrapper = document.getElementById('wrapper');
+
+    let boxCount = 4; // 4x4 boxes means 5x5 dots
+    let currentPlayer = 1; // 1 = Yellow, 2 = White
+    let scores = { 1: 0, 2: 0 };
+
+    // hLines[row][col] = 0 (empty), 1 (P1), 2 (P2)
+    let hLines = [];
+    // vLines[row][col] = 0 (empty), 1 (P1), 2 (P2)
+    let vLines = [];
+    // boxes[row][col] = 0 (empty), 1 (P1), 2 (P2)
+    let boxes = [];
+
+    let lastMove = null;
+    let cellSize = 80;
+    let padding = 36;
+
+    function setGridSize(size) {
+      boxCount = size;
+      document.getElementById('btn-4').classList.toggle('active-size', size === 4);
+      document.getElementById('btn-6').classList.toggle('active-size', size === 6);
+      initGame();
+    }
+
+    function initGame() {
+      currentPlayer = 1;
+      scores = { 1: 0, 2: 0 };
+      lastMove = null;
+      document.getElementById('win-overlay').classList.add('hidden');
+
+      hLines = Array.from({ length: boxCount + 1 }, () => Array(boxCount).fill(0));
+      vLines = Array.from({ length: boxCount }, () => Array(boxCount + 1).fill(0));
+      boxes = Array.from({ length: boxCount }, () => Array(boxCount).fill(0));
+
+      updateUI();
+      resizeCanvas();
+    }
+
+    function resizeCanvas() {
+      const availW = wrapper.clientWidth - 20;
+      const availH = wrapper.clientHeight - 20;
+      const maxBoard = Math.min(availW, availH, 620);
+
+      padding = 32;
+      cellSize = Math.floor((maxBoard - padding * 2) / boxCount);
+      const totalSize = cellSize * boxCount + padding * 2;
+
+      canvas.width = totalSize;
+      canvas.height = totalSize;
+      draw();
+    }
+
+    function updateUI() {
+      document.getElementById('score-p1').textContent = scores[1];
+      document.getElementById('score-p2').textContent = scores[2];
+
+      const p1Card = document.getElementById('p1-card');
+      const p2Card = document.getElementById('p2-card');
+      const turnText = document.getElementById('turn-text');
+
+      if (currentPlayer === 1) {
+        p1Card.classList.add('active');
+        p2Card.classList.remove('active');
+        turnText.textContent = "Yellow's Turn";
+        turnText.style.color = "#FFD700";
+      } else {
+        p2Card.classList.add('active');
+        p1Card.classList.remove('active');
+        turnText.textContent = "White's Turn";
+        turnText.style.color = "#FFFFFF";
+      }
+    }
+
+    function handleTap(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+
+      let bestDist = cellSize * 0.42; // Generous finger tap radius
+      let chosen = null;
+
+      // Check Horizontal Lines
+      for (let r = 0; r <= boxCount; r++) {
+        for (let c = 0; c < boxCount; c++) {
+          if (hLines[r][c] !== 0) continue;
+          const midX = padding + (c + 0.5) * cellSize;
+          const midY = padding + r * cellSize;
+          const d = Math.hypot(x - midX, y - midY);
+          if (d < bestDist) {
+            bestDist = d;
+            chosen = { type: 'h', r, c };
+          }
+        }
+      }
+
+      // Check Vertical Lines
+      for (let r = 0; r < boxCount; r++) {
+        for (let c = 0; c <= boxCount; c++) {
+          if (vLines[r][c] !== 0) continue;
+          const midX = padding + c * cellSize;
+          const midY = padding + (r + 0.5) * cellSize;
+          const d = Math.hypot(x - midX, y - midY);
+          if (d < bestDist) {
+            bestDist = d;
+            chosen = { type: 'v', r, c };
+          }
+        }
+      }
+
+      if (!chosen) return;
+
+      if (chosen.type === 'h') {
+        hLines[chosen.r][chosen.c] = currentPlayer;
+      } else {
+        vLines[chosen.r][chosen.c] = currentPlayer;
+      }
+      lastMove = chosen;
+
+      const completed = checkCompletedBoxes();
+      if (completed === 0) {
+        currentPlayer = currentPlayer === 1 ? 2 : 1;
+      } else {
+        scores[currentPlayer] += completed;
+      }
+
+      updateUI();
+      draw();
+      checkGameOver();
+    }
+
+    function checkCompletedBoxes() {
+      let count = 0;
+      for (let r = 0; r < boxCount; r++) {
+        for (let c = 0; c < boxCount; c++) {
+          if (boxes[r][c] === 0) {
+            if (
+              hLines[r][c] !== 0 &&
+              hLines[r + 1][c] !== 0 &&
+              vLines[r][c] !== 0 &&
+              vLines[r][c + 1] !== 0
+            ) {
+              boxes[r][c] = currentPlayer;
+              count++;
+            }
+          }
+        }
+      }
+      return count;
+    }
+
+    function checkGameOver() {
+      const totalBoxes = boxCount * boxCount;
+      if (scores[1] + scores[2] === totalBoxes) {
+        const winMsg = document.getElementById('win-message');
+        const finalScore = document.getElementById('final-score');
+
+        if (scores[1] > scores[2]) {
+          winMsg.textContent = 'Yellow Wins!';
+          winMsg.style.color = '#FFD700';
+        } else if (scores[2] > scores[1]) {
+          winMsg.textContent = 'White Wins!';
+          winMsg.style.color = '#FFFFFF';
+        } else {
+          winMsg.textContent = "It's a Tie!";
+          winMsg.style.color = '#FFD700';
+        }
+
+        finalScore.textContent = `Yellow ${scores[1]}  —  ${scores[2]} White`;
+        document.getElementById('win-overlay').classList.remove('hidden');
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // 1. Draw Completed Boxes
+      for (let r = 0; r < boxCount; r++) {
+        for (let c = 0; c < boxCount; c++) {
+          const owner = boxes[r][c];
+          if (owner !== 0) {
+            const bx = padding + c * cellSize + 6;
+            const by = padding + r * cellSize + 6;
+            const bSize = cellSize - 12;
+
+            ctx.fillStyle = owner === 1 ? 'rgba(255, 215, 0, 0.28)' : 'rgba(255, 255, 255, 0.22)';
+            ctx.beginPath();
+            ctx.roundRect(bx, by, bSize, bSize, 10);
+            ctx.fill();
+
+            ctx.fillStyle = owner === 1 ? '#FFD700' : '#FFFFFF';
+            ctx.font = `bold ${Math.floor(cellSize * 0.36)}px Segoe UI, sans-serif`;
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(owner === 1 ? 'P1' : 'P2', bx + bSize / 2, by + bSize / 2);
+          }
+        }
+      }
+
+      // 2. Draw Subtle Guide Dashes for Empty Lines
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.14)';
+      ctx.lineWidth = 4;
+      ctx.setLineDash([6, 8]);
+      for (let r = 0; r <= boxCount; r++) {
+        for (let c = 0; c < boxCount; c++) {
+          if (hLines[r][c] === 0) {
+            ctx.beginPath();
+            ctx.moveTo(padding + c * cellSize + 12, padding + r * cellSize);
+            ctx.lineTo(padding + (c + 1) * cellSize - 12, padding + r * cellSize);
+            ctx.stroke();
+          }
+        }
+      }
+      for (let r = 0; r < boxCount; r++) {
+        for (let c = 0; c <= boxCount; c++) {
+          if (vLines[r][c] === 0) {
+            ctx.beginPath();
+            ctx.moveTo(padding + c * cellSize, padding + r * cellSize + 12);
+            ctx.lineTo(padding + c * cellSize, padding + (r + 1) * cellSize - 12);
+            ctx.stroke();
+          }
+        }
+      }
+      ctx.setLineDash([]);
+
+      // 3. Draw Claimed Horizontal Lines
+      for (let r = 0; r <= boxCount; r++) {
+        for (let c = 0; c < boxCount; c++) {
+          const owner = hLines[r][c];
+          if (owner !== 0) {
+            const isLast = lastMove && lastMove.type === 'h' && lastMove.r === r && lastMove.c === c;
+            drawLine(
+              padding + c * cellSize,
+              padding + r * cellSize,
+              padding + (c + 1) * cellSize,
+              padding + r * cellSize,
+              owner,
+              isLast
+            );
+          }
+        }
+      }
+
+      // 4. Draw Claimed Vertical Lines
+      for (let r = 0; r < boxCount; r++) {
+        for (let c = 0; c <= boxCount; c++) {
+          const owner = vLines[r][c];
+          if (owner !== 0) {
+            const isLast = lastMove && lastMove.type === 'v' && lastMove.r === r && lastMove.c === c;
+            drawLine(
+              padding + c * cellSize,
+              padding + r * cellSize,
+              padding + c * cellSize,
+              padding + (r + 1) * cellSize,
+              owner,
+              isLast
+            );
+          }
+        }
+      }
+
+      // 5. Draw Dots on Top
+      for (let r = 0; r <= boxCount; r++) {
+        for (let c = 0; c <= boxCount; c++) {
+          ctx.beginPath();
+          ctx.arc(padding + c * cellSize, padding + r * cellSize, 8, 0, Math.PI * 2);
+          ctx.fillStyle = '#FFD700';
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = '#080808';
+          ctx.stroke();
+        }
+      }
+    }
+
+    function drawLine(x1, y1, x2, y2, owner, isLast) {
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x2, y2);
+      ctx.strokeStyle = owner === 1 ? '#FFD700' : '#FFFFFF';
+      ctx.lineWidth = isLast ? 10 : 7;
+      ctx.lineCap = 'round';
+      if (isLast) {
+        ctx.shadowColor = owner === 1 ? '#FFD700' : '#FFFFFF';
+        ctx.shadowBlur = 14;
+      }
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      handleTap(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+    initGame();
+  </script>
+</body>
+</html>
