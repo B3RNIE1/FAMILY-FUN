@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Pass-the-Screen Charades</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Setup & Summary Screens */
+    .panel {
+      width: 100%;
+      max-width: 780px;
+      padding: 24px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      color: #FFD700;
+      margin-bottom: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    p.subtitle {
+      font-size: 1.2rem;
+      color: #cccccc;
+      max-width: 580px;
+      line-height: 1.45;
+      margin-bottom: 26px;
+    }
+
+    .deck-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      width: 100%;
+      margin-bottom: 30px;
+    }
+
+    .deck-btn {
+      background-color: #141414;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 18px 14px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .deck-btn.selected {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 18px;
+      padding: 20px 44px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Countdown Screen */
+    #countdown-num {
+      font-size: 7rem;
+      font-weight: 900;
+      color: #FFD700;
+      margin: 20px 0;
+    }
+
+    /* Active Gameplay Full-Screen Split */
+    #play-screen {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: background-color 0.15s ease;
+    }
+
+    #play-screen.flash-correct {
+      background-color: #2b2400;
+    }
+
+    #play-screen.flash-pass {
+      background-color: #261212;
+    }
+
+    .hud-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 28px;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 10px 24px;
+      font-size: 1.6rem;
+      font-weight: 900;
+      color: #FFD700;
+    }
+
+    .hud-pill.urgent {
+      border-color: #FF4D4D;
+      color: #FF4D4D;
+    }
+
+    /* Giant Word Display */
+    .word-stage {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 40px;
+      text-align: center;
+      z-index: 5;
+      pointer-events: none;
+    }
+
+    #active-word {
+      font-size: clamp(2.8rem, 7vw, 5.5rem);
+      font-weight: 900;
+      color: #FFD700;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-shadow: 0 6px 25px rgba(0, 0, 0, 0.9);
+    }
+
+    /* Left & Right Blind Thumb Touch Zones */
+    .touch-zones {
+      position: absolute;
+      inset: 0;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      z-index: 2;
+    }
+
+    .zone-btn {
+      background: transparent;
+      border: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 28px;
+      cursor: pointer;
+    }
+
+    .zone-left {
+      align-items: flex-start;
+      border-right: 2px dashed rgba(255, 215, 0, 0.2);
+    }
+
+    .zone-right {
+      align-items: flex-end;
+    }
+
+    .zone-badge {
+      padding: 14px 26px;
+      border-radius: 16px;
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+
+    .zone-left .zone-badge {
+      background-color: #1c1c1c;
+      border: 3px solid #777;
+      color: #cccccc;
+    }
+
+    .zone-right .zone-badge {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    /* Summary Recap List */
+    .recap-list {
+      width: 100%;
+      max-height: 44vh;
+      overflow-y: auto;
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 16px 24px;
+      margin-bottom: 24px;
+      text-align: left;
+    }
+
+    .recap-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #262626;
+      font-size: 1.25rem;
+      font-weight: bold;
+    }
+
+    .recap-item:last-child {
+      border-bottom: none;
+    }
+
+    .tag-got { color: #FFD700; }
+    .tag-pass { color: #888888; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Category Setup Screen -->
+  <div id="setup-screen" class="panel">
+    <h1>CHARADES</h1>
+    <p class="subtitle">
+      Hold the screen facing the family (or fold it in tent mode)! Everyone shouts clues while you guess. Tap the <strong>Right Side</strong> when you get it, or the <strong>Left Side</strong> to pass.
+    </p>
+
+    <div class="deck-grid">
+      <button class="deck-btn selected" onclick="selectDeck('All', this)">All Mixed</button>
+      <button class="deck-btn" onclick="selectDeck('Actions', this)">Actions &amp; Verbs</button>
+      <button class="deck-btn" onclick="selectDeck('Animals', this)">Animals</button>
+      <button class="deck-btn" onclick="selectDeck('Movies', this)">Movies &amp; Characters</button>
+      <button class="deck-btn" onclick="selectDeck('Objects', this)">Objects &amp; Food</button>
+    </div>
+
+    <button class="big-btn" onclick="beginCountdown()">Start 60s Round</button>
+  </div>
+
+  <!-- 2. Get Ready Countdown -->
+  <div id="countdown-screen" class="panel hidden">
+    <h1>FACE SCREEN TO FAMILY!</h1>
+    <div id="countdown-num">3</div>
+    <p class="subtitle">Get ready to act and shout clues...</p>
+  </div>
+
+  <!-- 3. Active Full-Screen Word Stage -->
+  <div id="play-screen" class="hidden">
+    <div class="hud-bar">
+      <div id="score-pill" class="hud-pill">SCORE: 0</div>
+      <div id="timer-pill" class="hud-pill">60s</div>
+    </div>
+
+    <div class="word-stage">
+      <div id="active-word">ELEPHANT</div>
+    </div>
+
+    <div class="touch-zones">
+      <button class="zone-btn zone-left" onpointerdown="markWord(false, event)">
+        <span class="zone-badge">✕ PASS</span>
+      </button>
+      <button class="zone-btn zone-right" onpointerdown="markWord(true, event)">
+        <span class="zone-badge">✓ GOT IT!</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- 4. End of Round Summary -->
+  <div id="summary-screen" class="panel hidden">
+    <h1>TIME'S UP!</h1>
+    <p id="final-score-text" style="font-size:1.8rem; font-weight:bold; color:#ffffff; margin-bottom:18px;">
+      You scored <span style="color:#FFD700;">8</span> points!
+    </p>
+
+    <div id="recap-list" class="recap-list"></div>
+
+    <button class="big-btn" onclick="resetToSetup()">Next Player's Turn</button>
+  </div>
+
+  <script>
+    const DECKS = {
+      Actions: [
+        "Brushing Your Teeth", "Riding a Roller Coaster", "Walking a Dog",
+        "Flipping Pancakes", "Ice Skating", "Playing Guitar",
+        "Taking a Selfie", "Surfing", "Building a Snowman",
+        "Fishing", "Bowling", "Juggling", "Mowing the Lawn",
+        "Swimming with Sharks", "Opening a Present", "Sneezing",
+        "Driving a Race Car", "Climbing a Ladder", "Baking a Cake",
+        "Hula Hooping", "Slipping on a Banana Peel", "Rock Climbing"
+      ],
+      Animals: [
+        "Elephant", "Penguin", "Kangaroo", "Flamingo", "Gorilla",
+        "Octopus", "T-Rex", "Cheetah", "Sloth", "Alligator",
+        "Peacock", "Rattlesnake", "Frog", "Monkey", "Shark",
+        "Giraffe", "Owl", "Crab", "Polar Bear", "Chameleon"
+      ],
+      Movies: [
+        "Spider-Man", "Harry Potter", "Star Wars", "Frozen",
+        "The Lion King", "Toy Story", "Jurassic Park", "Batman",
+        "SpongeBob", "Shrek", "Finding Nemo", "The Avengers",
+        "Mario", "Minions", "Pirates of the Caribbean", "Superman",
+        "Cinderella", "Moana", "Ghostbusters", "Indiana Jones"
+      ],
+      Objects: [
+        "Popcorn", "Tornado", "Volcano", "Skateboard", "Umbrella",
+        "Alarm Clock", "Pizza", "Trampoline", "Vampire", "Robot",
+        "Astronaut", "Pirate", "Taco", "Spaghetti", "Campfire",
+        "Helicopter", "Snowball Fight", "Birthday Cake", "Magic Wand", "Yo-Yo"
+      ]
+    };
+
+    let selectedCategory = 'All';
+    let wordPool = [];
+    let currentWord = '';
+    let score = 0;
+    let timeLeft = 60;
+    let roundHistory = [];
+    let timerInterval = null;
+    let isPlaying = false;
+
+    function selectDeck(cat, btnEl) {
+      selectedCategory = cat;
+      document.querySelectorAll('.deck-btn').forEach(b => b.classList.remove('selected'));
+      btnEl.classList.add('selected');
+    }
+
+    function showScreen(id) {
+      ['setup-screen', 'countdown-screen', 'play-screen', 'summary-screen'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function buildPool() {
+      let list = [];
+      if (selectedCategory === 'All') {
+        list = [...DECKS.Actions, ...DECKS.Animals, ...DECKS.Movies, ...DECKS.Objects];
+      } else {
+        list = [...DECKS[selectedCategory]];
+      }
+      // Shuffle array
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
+    }
+
+    function beginCountdown() {
+      score = 0;
+      roundHistory = [];
+      wordPool = buildPool();
+
+      let count = 3;
+      const numEl = document.getElementById('countdown-num');
+      numEl.textContent = count;
+      showScreen('countdown-screen');
+
+      const cdInterval = setInterval(() => {
+        count--;
+        if (count > 0) {
+          numEl.textContent = count;
+        } else {
+          clearInterval(cdInterval);
+          startRound();
+        }
+      }, 900);
+    }
+
+    function startRound() {
+      isPlaying = true;
+      timeLeft = 60;
+      document.getElementById('score-pill').textContent = 'SCORE: 0';
+      const timerPill = document.getElementById('timer-pill');
+      timerPill.textContent = '60s';
+      timerPill.classList.remove('urgent');
+
+      nextWord();
+      showScreen('play-screen');
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerPill.textContent = `${timeLeft}s`;
+        if (timeLeft <= 10) {
+          timerPill.classList.add('urgent');
+        }
+        if (timeLeft <= 0) {
+          endRound();
+        }
+      }, 1000);
+    }
+
+    function nextWord() {
+      if (wordPool.length === 0) {
+        wordPool = buildPool();
+      }
+      currentWord = wordPool.pop();
+      document.getElementById('active-word').textContent = currentWord;
+    }
+
+    function markWord(gotIt, e) {
+      if (e) e.preventDefault();
+      if (!isPlaying) return;
+
+      const stage = document.getElementById('play-screen');
+      stage.classList.remove('flash-correct', 'flash-pass');
+      void stage.offsetWidth; // trigger reflow for flash
+
+      if (gotIt) {
+        score++;
+        document.getElementById('score-pill').textContent = `SCORE: ${score}`;
+        roundHistory.push({ word: currentWord, got: true });
+        stage.classList.add('flash-correct');
+      } else {
+        roundHistory.push({ word: currentWord, got: false });
+        stage.classList.add('flash-pass');
+      }
+
+      nextWord();
+    }
+
+    function endRound() {
+      isPlaying = false;
+      clearInterval(timerInterval);
+
+      document.getElementById('final-score-text').innerHTML =
+        `You scored <span style="color:#FFD700;">${score}</span> ${score === 1 ? 'point' : 'points'}!`;
+
+      const listEl = document.getElementById('recap-list');
+      listEl.innerHTML = '';
+
+      if (roundHistory.length === 0) {
+        listEl.innerHTML = '<div style="text-align:center; color:#888;">No words completed this round!</div>';
+      } else {
+        roundHistory.forEach(item => {
+          const row = document.createElement('div');
+          row.className = 'recap-item';
+          row.innerHTML = `
+            <span>${item.word}</span>
+            <span class="${item.got ? 'tag-got' : 'tag-pass'}">${item.got ? '✓ +1' : '✕ Passed'}</span>
+          `;
+          listEl.appendChild(row);
+        });
+      }
+
+      showScreen('summary-screen');
+    }
+
+    function resetToSetup() {
+      clearInterval(timerInterval);
+      showScreen('setup-screen');
+    }
+  </script>
+</body>
+</html>
