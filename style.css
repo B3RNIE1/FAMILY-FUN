@@ -15,19 +15,21 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 30px 20px;
+  padding: 30px 20px 80px 20px;
   position: relative;
+  overflow-x: hidden;
 }
 
-/* Fixed Background Layer for Yellow Squiggles */
+/* Tall Background Layer for Smooth Parallax Scrolling */
 .squiggle-bg {
   position: fixed;
   top: 0;
   left: 0;
   width: 100vw;
-  height: 100vh;
+  height: 300vh; /* Extra tall so it never runs out when scrolling down */
   z-index: 0;
   pointer-events: none;
+  will-change: transform;
 }
 
 /* Keep Header & Cards Above the Squiggles */
