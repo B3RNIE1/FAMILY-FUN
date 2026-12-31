@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Reaction Tap Battle</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: none;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Setup Screen */
+    .setup-box {
+      text-align: center;
+      padding: 24px;
+      max-width: 600px;
+      width: 100%;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      color: #FFD700;
+      margin-bottom: 12px;
+      letter-spacing: 1.5px;
+    }
+
+    p.subtitle {
+      font-size: 1.2rem;
+      color: #cccccc;
+      margin-bottom: 28px;
+      line-height: 1.4;
+    }
+
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 32px;
+    }
+
+    .count-btn {
+      background-color: #141414;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 20px 10px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .count-btn.selected {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 18px;
+      padding: 20px 44px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Arena Layout */
+    #arena {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      grid-template-rows: 1fr 1.1fr 1fr;
+      gap: 12px;
+      padding: 12px;
+    }
+
+    /* Player Touch Pads */
+    .pad {
+      background-color: #151515;
+      border: 4px solid #FFD700;
+      border-radius: 22px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.1s ease;
+      position: relative;
+      padding: 10px;
+    }
+
+    .pad:active {
+      transform: scale(0.96);
+    }
+
+    .pad.locked {
+      border-color: #FF4D4D;
+      background-color: #2b0d0d;
+      opacity: 0.7;
+    }
+
+    .pad.round-winner {
+      background-color: #FFD700;
+      color: #080808;
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.8);
+    }
+
+    .pad-name {
+      font-size: 1.3rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .pad-score {
+      font-size: 2.2rem;
+      font-weight: 900;
+      margin-top: 4px;
+    }
+
+    .pad-status {
+      font-size: 0.95rem;
+      font-weight: bold;
+      margin-top: 4px;
+      color: #FF4D4D;
+    }
+
+    .pad.round-winner .pad-status {
+      color: #080808;
+    }
+
+    /* Rotate top-row pads so players sitting across the table can read them upside down! */
+    .rotate-180 {
+      transform: rotate(180deg);
+    }
+    .rotate-180:active {
+      transform: rotate(180deg) scale(0.96);
+    }
+
+    /* Center Signal Zone */
+    #signal-hub {
+      grid-column: 2;
+      grid-row: 2;
+      background-color: #121212;
+      border: 4px solid #333;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      transition: background-color 0.08s ease, border-color 0.08s ease;
+    }
+
+    #signal-hub.go {
+      background-color: #FFD700;
+      border-color: #FFFFFF;
+      color: #080808;
+      box-shadow: 0 0 50px rgba(255, 215, 0, 0.85);
+    }
+
+    #signal-main {
+      font-size: 2.4rem;
+      font-weight: 900;
+      letter-spacing: 2px;
+    }
+
+    #signal-sub {
+      font-size: 1.1rem;
+      margin-top: 8px;
+      font-weight: bold;
+      opacity: 0.85;
+    }
+
+    /* Final Victory Overlay */
+    #victory-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.9);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #victory-title {
+      font-size: 3.4rem;
+      color: #FFD700;
+      margin-bottom: 14px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Setup Screen -->
+  <div id="setup-screen" class="setup-box">
+    <h1>TAP BATTLE</h1>
+    <p class="subtitle">
+      Lay the laptop flat on the table! Everyone picks a pad around the edge. Wait for the center to flash <strong>YELLOW</strong>—tapping early locks you out! First to 5 points wins.
+    </p>
+
+    <p style="color:#FFD700; font-weight:bold; font-size:1.15rem; margin-bottom:12px;">HOW MANY PLAYERS?</p>
+    <div class="count-grid">
+      <button class="count-btn" onclick="selectPlayers(3)">3</button>
+      <button class="count-btn selected" onclick="selectPlayers(4)">4</button>
+      <button class="count-btn" onclick="selectPlayers(5)">5</button>
+      <button class="count-btn" onclick="selectPlayers(6)">6</button>
+    </div>
+
+    <button class="big-btn" onclick="startMatch()">Start Battle</button>
+  </div>
+
+  <!-- 2. Active Multi-Touch Arena -->
+  <div id="arena" class="hidden">
+    <div id="signal-hub">
+      <div id="signal-main">GET READY...</div>
+      <div id="signal-sub">Wait for YELLOW!</div>
+    </div>
+  </div>
+
+  <!-- 3. Match Winner Overlay -->
+  <div id="victory-overlay" class="hidden">
+    <h1 id="victory-title">PLAYER 1 WINS!</h1>
+    <p class="subtitle">Fastest fingers at the table!</p>
+    <button class="big-btn" onclick="resetToSetup()">Play Again</button>
+  </div>
+
+  <script>
+    const WIN_POINTS = 5;
+    let numPlayers = 4;
+    let scores = [];
+    let locked = [];
+    let state = "idle"; // "waiting", "go", "roundOver"
+    let goTimestamp = 0;
+    let goTimeout = null;
+    let nextRoundTimeout = null;
+
+    // Grid placements around the center signal hub (col, row, rotate)
+    const LAYOUTS = {
+      3: [
+        { col: 2, row: 1, rot: true },  // Top Center
+        { col: 1, row: 3, rot: false }, // Bottom Left
+        { col: 3, row: 3, rot: false }  // Bottom Right
+      ],
+      4: [
+        { col: 1, row: 1, rot: true },  // Top Left
+        { col: 3, row: 1, rot: true },  // Top Right
+        { col: 1, row: 3, rot: false }, // Bottom Left
+        { col: 3, row: 3, rot: false }  // Bottom Right
+      ],
+      5: [
+        { col: 1, row: 1, rot: true },  // Top Left
+        { col: 2, row: 1, rot: true },  // Top Center
+        { col: 3, row: 1, rot: true },  // Top Right
+        { col: 1, row: 3, rot: false }, // Bottom Left
+        { col: 3, row: 3, rot: false }  // Bottom Right
+      ],
+      6: [
+        { col: 1, row: 1, rot: true },  // Top Left
+        { col: 2, row: 1, rot: true },  // Top Center
+        { col: 3, row: 1, rot: true },  // Top Right
+        { col: 1, row: 3, rot: false }, // Bottom Left
+        { col: 2, row: 3, rot: false }, // Bottom Center
+        { col: 3, row: 3, rot: false }  // Bottom Right
+      ]
+    };
+
+    function selectPlayers(n) {
+      numPlayers = n;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.classList.toggle('selected', parseInt(btn.textContent) === n);
+      });
+    }
+
+    function startMatch() {
+      scores = Array(numPlayers).fill(0);
+      buildArena();
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('arena').classList.remove('hidden');
+      startRound();
+    }
+
+    function buildArena() {
+      const arena = document.getElementById('arena');
+      // Remove any existing pads while keeping #signal-hub
+      arena.querySelectorAll('.pad').forEach(p => p.remove());
+
+      const spots = LAYOUTS[numPlayers];
+      spots.forEach((spot, idx) => {
+        const pad = document.createElement('div');
+        pad.className = 'pad' + (spot.rot ? ' rotate-180' : '');
+        pad.id = `pad-${idx}`;
+        pad.style.gridColumn = spot.col;
+        pad.style.gridRow = spot.row;
+
+        pad.innerHTML = `
+          <div class="pad-name">PLAYER ${idx + 1}</div>
+          <div class="pad-score" id="score-${idx}">0</div>
+          <div class="pad-status" id="status-${idx}"></div>
+        `;
+
+        pad.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handlePadTap(idx);
+        });
+
+        arena.appendChild(pad);
+      });
+    }
+
+    function startRound() {
+      clearTimeout(goTimeout);
+      clearTimeout(nextRoundTimeout);
+
+      locked = Array(numPlayers).fill(false);
+      state = "waiting";
+
+      const hub = document.getElementById('signal-hub');
+      hub.classList.remove('go');
+      document.getElementById('signal-main').textContent = "WAIT...";
+      document.getElementById('signal-sub').textContent = "Don't tap yet!";
+
+      for (let i = 0; i < numPlayers; i++) {
+        const pad = document.getElementById(`pad-${i}`);
+        pad.classList.remove('locked', 'round-winner');
+        document.getElementById(`status-${i}`).textContent = "";
+      }
+
+      // Random delay between 1.8 and 5.2 seconds
+      const delay = Math.floor(Math.random() * 3400) + 1800;
+      goTimeout = setTimeout(() => {
+        state = "go";
+        goTimestamp = performance.now();
+        hub.classList.add('go');
+        document.getElementById('signal-main').textContent = "TAP NOW!";
+        document.getElementById('signal-sub').textContent = "GO! GO! GO!";
+      }, delay);
+    }
+
+    function handlePadTap(idx) {
+      if (state === "roundOver") return;
+
+      // False start check!
+      if (state === "waiting") {
+        if (locked[idx]) return;
+        locked[idx] = true;
+        document.getElementById(`pad-${idx}`).classList.add('locked');
+        document.getElementById(`status-${idx}`).textContent = "TOO EARLY!";
+
+        // If everyone false-started, restart round
+        if (locked.every(Boolean)) {
+          state = "roundOver";
+          clearTimeout(goTimeout);
+          document.getElementById('signal-main').textContent = "ALL FALSE START!";
+          document.getElementById('signal-sub').textContent = "Resetting round...";
+          nextRoundTimeout = setTimeout(startRound, 1800);
+        }
+        return;
+      }
+
+      // Valid tap during "go"!
+      if (state === "go" && !locked[idx]) {
+        state = "roundOver";
+        const reactionMs = Math.round(performance.now() - goTimestamp);
+
+        scores[idx]++;
+        document.getElementById(`score-${idx}`).textContent = scores[idx];
+        document.getElementById(`pad-${idx}`).classList.add('round-winner');
+        document.getElementById(`status-${idx}`).textContent = `${reactionMs} ms!`;
+
+        const hub = document.getElementById('signal-hub');
+        hub.classList.remove('go');
+        document.getElementById('signal-main').textContent = `PLAYER ${idx + 1} +1!`;
+        document.getElementById('signal-sub').textContent = `Reaction: ${reactionMs} ms`;
+
+        if (scores[idx] >= WIN_POINTS) {
+          setTimeout(() => {
+            document.getElementById('victory-title').textContent = `PLAYER ${idx + 1} WINS!`;
+            document.getElementById('victory-overlay').classList.remove('hidden');
+          }, 1200);
+        } else {
+          nextRoundTimeout = setTimeout(startRound, 2200);
+        }
+      }
+    }
+
+    function resetToSetup() {
+      clearTimeout(goTimeout);
+      clearTimeout(nextRoundTimeout);
+      document.getElementById('arena').classList.add('hidden');
+      document.getElementById('victory-overlay').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
