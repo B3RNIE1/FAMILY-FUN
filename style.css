@@ -26,14 +26,13 @@ body {
   top: 0;
   left: 0;
   width: 100vw;
-  height: 300vh; /* Extra tall so it never runs out when scrolling down */
+  height: 300vh;
   z-index: 0;
   pointer-events: none;
   will-change: transform;
 }
 
-/* Keep Header & Cards Above the Squiggles */
-header, .game-grid {
+header, .tab-bar, .game-grid {
   position: relative;
   z-index: 1;
 }
@@ -45,7 +44,7 @@ header {
   padding: 22px 44px;
   border-radius: 20px;
   border: 3px solid #FFD700;
-  margin-bottom: 40px;
+  margin-bottom: 28px;
   box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
 }
 
@@ -61,6 +60,39 @@ header p {
   color: #e0e0e0;
 }
 
+/* Category Tab Bar */
+.tab-bar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 36px;
+  background: #0d0d0d;
+  padding: 10px;
+  border-radius: 20px;
+  border: 3px solid #FFD700;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.9);
+}
+
+.tab-btn {
+  background-color: transparent;
+  color: #FFD700;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 14px 28px;
+  font-size: 1.3rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.tab-btn.active {
+  background-color: #FFD700;
+  color: #080808;
+}
+
+.tab-btn:active {
+  transform: scale(0.96);
+}
+
 /* Game Cards Grid */
 .game-grid {
   display: grid;
@@ -68,6 +100,10 @@ header p {
   gap: 30px;
   width: 100%;
   max-width: 1100px;
+}
+
+.game-grid.hidden {
+  display: none;
 }
 
 .game-card {
@@ -88,6 +124,11 @@ header p {
 .game-card:active {
   transform: scale(0.95);
   background-color: #262200;
+}
+
+.game-card.coming-soon {
+  opacity: 0.55;
+  border-style: dashed;
 }
 
 .card-icon {
