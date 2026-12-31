@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Air Hockey</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: none;
+    }
+    body {
+      background-color: #080808;
+      color: #FFD700;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+    canvas {
+      display: block;
+      background-color: #0e0e0e;
+    }
+    #win-screen {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 10;
+      text-align: center;
+      padding: 20px;
+    }
+    #win-screen.hidden {
+      display: none;
+    }
+    #win-text {
+      font-size: 3rem;
+      color: #FFD700;
+      margin-bottom: 24px;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+    .play-again-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 18px 36px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .play-again-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="rink"></canvas>
+
+  <div id="win-screen" class="hidden">
+    <h1 id="win-text">Player 1 Wins!</h1>
+    <button class="play-again-btn" onclick="resetGame()">Play Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('rink');
+    const ctx = canvas.getContext('2d');
+    const winScreen = document.getElementById('win-screen');
+    const winText = document.getElementById('win-text');
+
+    const WINNING_SCORE = 7;
+    let scoreLeft = 0;
+    let scoreRight = 0;
+    let gameOver = false;
+
+    let W, H, goalSize, paddleRadius, puckRadius;
+
+    const paddleLeft = { x: 0, y: 0, vx: 0, vy: 0, touchId: null, color: '#FFD700' };
+    const paddleRight = { x: 0, y: 0, vx: 0, vy: 0, touchId: null, color: '#FFFFFF' };
+    const puck = { x: 0, y: 0, vx: 0, vy: 0, maxSpeed: 22 };
+
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+      goalSize = Math.min(H * 0.34, 240);
+      paddleRadius = Math.max(28, Math.min(W, H) * 0.055);
+      puckRadius = Math.max(18, Math.min(W, H) * 0.035);
+
+      if (puck.x === 0 && puck.y === 0) {
+        resetPositions(0);
+      }
+    }
+
+    function resetPositions(scorer) {
+      paddleLeft.x = W * 0.16;
+      paddleLeft.y = H * 0.5;
+      paddleLeft.vx = 0;
+      paddleLeft.vy = 0;
+
+      paddleRight.x = W * 0.84;
+      paddleRight.y = H * 0.5;
+      paddleRight.vx = 0;
+      paddleRight.vy = 0;
+
+      puck.vx = 0;
+      puck.vy = 0;
+      puck.y = H * 0.5;
+
+      // Serve puck slightly toward the player who was just scored on
+      if (scorer === 'left') {
+        puck.x = W * 0.62;
+      } else if (scorer === 'right') {
+        puck.x = W * 0.38;
+      } else {
+        puck.x = W * 0.5;
+      }
+    }
+
+    function resetGame() {
+      scoreLeft = 0;
+      scoreRight = 0;
+      gameOver = false;
+      winScreen.classList.add('hidden');
+      resetPositions(0);
+    }
+
+    // Clamp paddle to its own half of the table
+    function movePaddle(paddle, targetX, targetY, isLeft) {
+      const minX = isLeft ? paddleRadius + 8 : W * 0.5 + paddleRadius;
+      const maxX = isLeft ? W * 0.5 - paddleRadius : W - paddleRadius - 8;
+      const minY = paddleRadius + 8;
+      const maxY = H - paddleRadius - 8;
+
+      const clampedX = Math.max(minX, Math.min(maxX, targetX));
+      const clampedY = Math.max(minY, Math.min(maxY, targetY));
+
+      paddle.vx = clampedX - paddle.x;
+      paddle.vy = clampedY - paddle.y;
+      paddle.x = clampedX;
+      paddle.y = clampedY;
+    }
+
+    // Multi-Touch Handlers for 2 Simultaneous Players
+    canvas.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      for (let t of e.changedTouches) {
+        if (t.clientX < W * 0.5 && paddleLeft.touchId === null) {
+          paddleLeft.touchId = t.identifier;
+          movePaddle(paddleLeft, t.clientX, t.clientY, true);
+        } else if (t.clientX >= W * 0.5 && paddleRight.touchId === null) {
+          paddleRight.touchId = t.identifier;
+          movePaddle(paddleRight, t.clientX, t.clientY, false);
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchmove', (e) => {
+      e.preventDefault();
+      for (let t of e.changedTouches) {
+        if (t.identifier === paddleLeft.touchId) {
+          movePaddle(paddleLeft, t.clientX, t.clientY, true);
+        } else if (t.identifier === paddleRight.touchId) {
+          movePaddle(paddleRight, t.clientX, t.clientY, false);
+        }
+      }
+    }, { passive: false });
+
+    canvas.addEventListener('touchend', (e) => {
+      for (let t of e.changedTouches) {
+        if (t.identifier === paddleLeft.touchId) {
+          paddleLeft.touchId = null;
+          paddleLeft.vx = 0;
+          paddleLeft.vy = 0;
+        } else if (t.identifier === paddleRight.touchId) {
+          paddleRight.touchId = null;
+          paddleRight.vx = 0;
+          paddleRight.vy = 0;
+        }
+      }
+    });
+
+    // Mouse fallback for desktop testing
+    canvas.addEventListener('mousemove', (e) => {
+      if (e.buttons === 1) {
+        if (e.clientX < W * 0.5) {
+          movePaddle(paddleLeft, e.clientX, e.clientY, true);
+        } else {
+          movePaddle(paddleRight, e.clientX, e.clientY, false);
+        }
+      }
+    });
+
+    function checkPaddleCollision(paddle) {
+      const dx = puck.x - paddle.x;
+      const dy = puck.y - paddle.y;
+      const dist = Math.hypot(dx, dy);
+      const minDist = puckRadius + paddleRadius;
+
+      if (dist < minDist && dist > 0) {
+        const nx = dx / dist;
+        const ny = dy / dist;
+
+        // Separate puck from paddle so it never gets stuck
+        const overlap = minDist - dist;
+        puck.x += nx * overlap;
+        puck.y += ny * overlap;
+
+        // Reflect velocity + add paddle strike momentum
+        const relVx = puck.vx - paddle.vx;
+        const relVy = puck.vy - paddle.vy;
+        const dot = relVx * nx + relVy * ny;
+
+        if (dot < 0) {
+          puck.vx -= 1.85 * dot * nx;
+          puck.vy -= 1.85 * dot * ny;
+        }
+        puck.vx += paddle.vx * 0.45;
+        puck.vy += paddle.vy * 0.45;
+
+        // Cap max speed
+        const speed = Math.hypot(puck.vx, puck.vy);
+        if (speed > puck.maxSpeed) {
+          puck.vx = (puck.vx / speed) * puck.maxSpeed;
+          puck.vy = (puck.vy / speed) * puck.maxSpeed;
+        }
+      }
+    }
+
+    function update() {
+      if (gameOver) return;
+
+      puck.x += puck.vx;
+      puck.y += puck.vy;
+
+      // Slight air-table friction
+      puck.vx *= 0.994;
+      puck.vy *= 0.994;
+
+      // Top & Bottom wall bounces
+      if (puck.y - puckRadius < 8) {
+        puck.y = puckRadius + 8;
+        puck.vy = Math.abs(puck.vy);
+      } else if (puck.y + puckRadius > H - 8) {
+        puck.y = H - puckRadius - 8;
+        puck.vy = -Math.abs(puck.vy);
+      }
+
+      const goalTop = (H - goalSize) / 2;
+      const goalBottom = (H + goalSize) / 2;
+
+      // Left Wall / Goal Check
+      if (puck.x - puckRadius < 8) {
+        if (puck.y > goalTop && puck.y < goalBottom) {
+          scoreRight++;
+          checkWin('right');
+        } else {
+          puck.x = puckRadius + 8;
+          puck.vx = Math.abs(puck.vx);
+        }
+      }
+
+      // Right Wall / Goal Check
+      if (puck.x + puckRadius > W - 8) {
+        if (puck.y > goalTop && puck.y < goalBottom) {
+          scoreLeft++;
+          checkWin('left');
+        } else {
+          puck.x = W - puckRadius - 8;
+          puck.vx = -Math.abs(puck.vx);
+        }
+      }
+
+      checkPaddleCollision(paddleLeft);
+      checkPaddleCollision(paddleRight);
+
+      // Decay paddle velocity when finger stops moving
+      paddleLeft.vx *= 0.6;
+      paddleLeft.vy *= 0.6;
+      paddleRight.vx *= 0.6;
+      paddleRight.vy *= 0.6;
+    }
+
+    function checkWin(scorer) {
+      if (scoreLeft >= WINNING_SCORE) {
+        gameOver = true;
+        winText.textContent = 'Yellow Player Wins!';
+        winScreen.classList.remove('hidden');
+      } else if (scoreRight >= WINNING_SCORE) {
+        gameOver = true;
+        winText.textContent = 'White Player Wins!';
+        winScreen.classList.remove('hidden');
+      } else {
+        resetPositions(scorer);
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Outer Rink Border
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(4, 4, W - 8, H - 8);
+
+      // Center Line & Center Circle
+      ctx.beginPath();
+      ctx.setLineDash([14, 14]);
+      ctx.moveTo(W / 2, 0);
+      ctx.lineTo(W / 2, H);
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.beginPath();
+      ctx.arc(W / 2, H / 2, Math.min(W, H) * 0.14, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+
+      // Goals (Cutouts on Left & Right Walls)
+      const goalTop = (H - goalSize) / 2;
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(0, goalTop, 12, goalSize);
+      ctx.fillRect(W - 12, goalTop, 12, goalSize);
+
+      // Goal Glow Lines
+      ctx.strokeStyle = '#FFD700';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(4, goalTop);
+      ctx.lineTo(4, goalTop + goalSize);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.beginPath();
+      ctx.moveTo(W - 4, goalTop);
+      ctx.lineTo(W - 4, goalTop + goalSize);
+      ctx.stroke();
+
+      // Scores (Displayed sideways so each player can read their side easily!)
+      ctx.save();
+      ctx.font = 'bold 64px Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Left Score (Yellow)
+      ctx.fillStyle = 'rgba(255, 215, 0, 0.25)';
+      ctx.fillText(scoreLeft, W * 0.38, H * 0.5);
+
+      // Right Score (White)
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillText(scoreRight, W * 0.62, H * 0.5);
+      ctx.restore();
+
+      // Draw Left Paddle (Yellow)
+      drawPaddle(paddleLeft, '#FFD700', '#998100');
+
+      // Draw Right Paddle (White)
+      drawPaddle(paddleRight, '#FFFFFF', '#999999');
+
+      // Draw Puck
+      ctx.beginPath();
+      ctx.arc(puck.x, puck.y, puckRadius, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFD700';
+      ctx.shadowColor = '#FFD700';
+      ctx.shadowBlur = 18;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = '#080808';
+      ctx.stroke();
+    }
+
+    function drawPaddle(p, mainColor, innerColor) {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, paddleRadius, 0, Math.PI * 2);
+      ctx.fillStyle = mainColor;
+      ctx.shadowColor = mainColor;
+      ctx.shadowBlur = 15;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // Inner grip ring
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, paddleRadius * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = innerColor;
+      ctx.fill();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    loop();
+  </script>
+</body>
+</html>
