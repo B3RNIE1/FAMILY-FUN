@@ -65,21 +65,17 @@
       <p>Claim squares to win</p>
     </button>
 
-    
-    <!-- Placeholder 2-Player Game -->
-    <button class="game-card coming-soon">
+        <!-- Imposter (Spyfall) -->
+    <button class="game-card" onclick="openGame('imposter.html', 'Imposter')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="8" y="8" width="48" height="48" rx="8"/>
-        <line x1="24" y1="8" x2="24" y2="56"/>
-        <line x1="40" y1="8" x2="40" y2="56"/>
-        <line x1="8" y1="24" x2="56" y2="24"/>
-        <line x1="8" y1="40" x2="56" y2="40"/>
+        <circle cx="32" cy="20" r="8"/>
+        <path d="M16 50c0-9 7-16 16-16s16 7 16 16"/>
+        <circle cx="14" cy="26" r="5"/>
+        <circle cx="50" cy="26" r="5"/>
       </svg>
-      <h2>Next 2P Game</h2>
-      <p>Coming soon</p>
+      <h2>Imposter</h2>
+      <p>3–6 Players • Find the spy</p>
     </button>
-
-  </main>
 
   <!-- 3-6 PLAYER GAMES SECTION -->
   <main id="grid-party" class="game-grid hidden">
@@ -95,17 +91,6 @@
       <h2>Party Game 1</h2>
       <p>Coming soon</p>
     </button>
-
-    <!-- Placeholder Party Game 2 -->
-    <button class="game-card coming-soon">
-      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="36,6 14,36 30,36 26,58 50,28 34,28"/>
-      </svg>
-      <h2>Party Game 2</h2>
-      <p>Coming soon</p>
-    </button>
-
-  </main>
 
   <!-- Full-Screen Game Overlay -->
   <div id="game-modal" class="modal hidden">
