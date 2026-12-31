@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Hot Potato</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      transition: background-color 0.2s ease;
+    }
+
+    body.boom-flash {
+      background-color: #4a0000;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 820px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 3rem;
+      color: #FFD700;
+      margin-bottom: 14px;
+      letter-spacing: 2px;
+    }
+
+    p.subtitle {
+      font-size: 1.3rem;
+      color: #cccccc;
+      max-width: 600px;
+      line-height: 1.5;
+      margin-bottom: 36px;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 20px;
+      padding: 22px 48px;
+      font-size: 1.6rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(255, 215, 0, 0.3);
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Active Gameplay Layout */
+    .category-label {
+      font-size: 1.1rem;
+      font-weight: bold;
+      letter-spacing: 2px;
+      color: #FFD700;
+      margin-bottom: 10px;
+    }
+
+    .category-box {
+      background-color: #141414;
+      border: 4px solid #FFD700;
+      border-radius: 24px;
+      padding: 24px 36px;
+      width: 100%;
+      margin-bottom: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    #category-text {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #ffffff;
+    }
+
+    /* Giant Touch Pass Button */
+    .pass-zone {
+      flex: 1;
+      width: 100%;
+      max-height: 360px;
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.35);
+      transition: transform 0.08s ease;
+      margin-bottom: 18px;
+    }
+
+    .pass-zone:active {
+      transform: scale(0.96);
+      background-color: #e6c200;
+    }
+
+    .pass-zone span.main-action {
+      font-size: 2.8rem;
+      font-weight: 900;
+      letter-spacing: 1px;
+    }
+
+    .pass-zone span.sub-action {
+      font-size: 1.2rem;
+      font-weight: bold;
+      margin-top: 8px;
+      opacity: 0.8;
+    }
+
+    .pass-counter {
+      font-size: 1.2rem;
+      color: #aaaaaa;
+    }
+
+    /* Boom Screen */
+    .boom-title {
+      font-size: 4.2rem;
+      color: #FF4D4D;
+      margin-bottom: 12px;
+      letter-spacing: 3px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Start Screen -->
+  <div id="start-screen" class="screen">
+    <h1>HOT POTATO</h1>
+    <p class="subtitle">
+      A secret timer starts ticking! Shout something that fits the category, tap the giant yellow button, and pass the laptop before time runs out!
+    </p>
+    <button class="big-btn" onclick="startRound()">Start Round</button>
+  </div>
+
+  <!-- 2. Active Round Screen -->
+  <div id="play-screen" class="screen hidden">
+    <div class="category-label">NAME SOMETHING IN THIS CATEGORY:</div>
+    <div class="category-box">
+      <div id="category-text">BREAKFAST FOODS</div>
+    </div>
+
+    <button class="pass-zone" onpointerdown="handlePass(event)">
+      <span class="main-action">TAP &amp; PASS!</span>
+      <span class="sub-action">Say an answer out loud, then tap here</span>
+    </button>
+
+    <div id="pass-count" class="pass-counter">Passes this round: 0</div>
+  </div>
+
+  <!-- 3. Time Up Screen -->
+  <div id="boom-screen" class="screen hidden">
+    <h1 class="boom-title">TIME'S UP!</h1>
+    <p id="boom-summary" class="subtitle" style="font-size:1.5rem; color:#ffffff;">
+      Whoever is holding the laptop loses this round!
+    </p>
+    <button class="big-btn" onclick="startRound()">Next Round</button>
+  </div>
+
+  <script>
+    const CATEGORIES = [
+      "Breakfast Foods", "Things That Are Yellow", "Animals With Stripes or Spots",
+      "Pizza Toppings", "Things at a Beach", "Board Games",
+      "Things in a Kitchen", "Superheroes", "Ice Cream Flavors",
+      "Things With Wheels", "Fruits", "Vegetables",
+      "Things You Wear in Winter", "Sports", "Musical Instruments",
+      "Things in a School", "Cartoon Characters", "Things That Fly",
+      "Ocean Animals", "Things You Plug In", "Candy Bars",
+      "Countries", "Jobs / Careers", "Things at a Birthday Party",
+      "Movies", "Things You Find in a Bathroom", "Cold Things",
+      "Fast Food Restaurants", "Things Made of Wood", "Farm Animals"
+    ];
+
+    let usedCategories = [];
+    let passes = 0;
+    let roundActive = false;
+    let endTime = 0;
+    let tickTimeout = null;
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playBeep(freq, duration, type = 'sine', volume = 0.25) {
+      if (!audioCtx) return;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.value = freq;
+      gain.gain.setValueAtTime(volume, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function getNextCategory() {
+      if (usedCategories.length === CATEGORIES.length) {
+        usedCategories = [];
+      }
+      const available = CATEGORIES.filter(c => !usedCategories.includes(c));
+      const pick = available[Math.floor(Math.random() * available.length)];
+      usedCategories.push(pick);
+      return pick;
+    }
+
+    function showScreen(id) {
+      ['start-screen', 'play-screen', 'boom-screen'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function startRound() {
+      initAudio();
+      document.body.classList.remove('boom-flash');
+      passes = 0;
+      roundActive = true;
+
+      document.getElementById('category-text').textContent = getNextCategory().toUpperCase();
+      document.getElementById('pass-count').textContent = 'Passes this round: 0';
+
+      // Random hidden duration between 18 and 40 seconds
+      const randomSeconds = Math.floor(Math.random() * 23) + 18;
+      endTime = Date.now() + randomSeconds * 1000;
+
+      showScreen('play-screen');
+      scheduleTick();
+    }
+
+    function scheduleTick() {
+      if (!roundActive) return;
+
+      const remaining = endTime - Date.now();
+      if (remaining <= 0) {
+        triggerBoom();
+        return;
+      }
+
+      // Tick sound
+      playBeep(650, 0.06, 'triangle', 0.22);
+
+      // Speed up ticking as timer gets closer to zero
+      let nextDelay = 850;
+      if (remaining < 4000) {
+        nextDelay = 180;
+      } else if (remaining < 9000) {
+        nextDelay = 380;
+      } else if (remaining < 15000) {
+        nextDelay = 600;
+      }
+
+      tickTimeout = setTimeout(scheduleTick, nextDelay);
+    }
+
+    function handlePass(e) {
+      if (e) e.preventDefault();
+      if (!roundActive) return;
+
+      passes++;
+      document.getElementById('pass-count').textContent = `Passes this round: ${passes}`;
+      // Confirm pass chirp
+      playBeep(980, 0.08, 'sine', 0.25);
+    }
+
+    function triggerBoom() {
+      roundActive = false;
+      clearTimeout(tickTimeout);
+      document.body.classList.add('boom-flash');
+
+      // Buzzer sound
+      playBeep(140, 0.85, 'sawtooth', 0.45);
+
+      document.getElementById('boom-summary').innerHTML = 
+        `Whoever is holding the laptop loses!<br><span style="color:#FFD700; font-size:1.2rem;">Total passes survived: ${passes}</span>`;
+      showScreen('boom-screen');
+    }
+  </script>
+</body>
+</html>
