@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Quick-Draw Pictionary</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: none;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 18px;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Bar: Scores & Timer */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .team-box {
+      background-color: #141414;
+      border: 3px solid #333;
+      border-radius: 14px;
+      padding: 8px 18px;
+      text-align: center;
+      min-width: 140px;
+    }
+
+    .team-box.yellow { border-color: #FFD700; color: #FFD700; }
+    .team-box.white { border-color: #FFFFFF; color: #FFFFFF; }
+
+    .team-label { font-size: 0.9rem; font-weight: bold; }
+    .team-score { font-size: 1.8rem; font-weight: 900; }
+
+    .timer-pill {
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 8px 28px;
+      font-size: 2.2rem;
+      font-weight: 900;
+      color: #FFD700;
+      min-width: 130px;
+      text-align: center;
+    }
+
+    .timer-pill.urgent {
+      border-color: #FF4D4D;
+      color: #FF4D4D;
+    }
+
+    /* Canvas Container */
+    .canvas-area {
+      flex: 1;
+      width: 100%;
+      background-color: #111111;
+      border: 4px solid #FFD700;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* Overlay Screens Inside Canvas Area */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background-color: rgba(8, 8, 8, 0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 10;
+    }
+
+    .overlay h1 {
+      font-size: 2.5rem;
+      color: #FFD700;
+      margin-bottom: 10px;
+    }
+
+    .overlay p {
+      font-size: 1.2rem;
+      color: #cccccc;
+      max-width: 520px;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+
+    .secret-word-box {
+      background-color: #181818;
+      border: 3px dashed #FFD700;
+      border-radius: 18px;
+      padding: 18px 36px;
+      font-size: 2.4rem;
+      font-weight: bold;
+      color: #FFD700;
+      margin-bottom: 24px;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 36px;
+      font-size: 1.35rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 6px;
+    }
+
+    .big-btn:active { transform: scale(0.95); }
+
+    .secondary-btn {
+      background-color: #1c1c1c;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 14px 28px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 6px;
+    }
+
+    /* Bottom Drawing Tools & Round Controls */
+    .toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .tool-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tool-btn {
+      background-color: #161616;
+      color: #ffffff;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .tool-btn.active {
+      border-color: #FFD700;
+      background-color: #292300;
+      color: #FFD700;
+    }
+
+    .color-dot {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 3px solid #444;
+      cursor: pointer;
+    }
+
+    .color-dot.active {
+      border-color: #FFD700;
+      transform: scale(1.12);
+      box-shadow: 0 0 10px rgba(255, 215, 0, 0.6);
+    }
+
+    .got-it-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 14px;
+      padding: 12px 24px;
+      font-size: 1.15rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .got-it-btn:active { transform: scale(0.95); }
+  </style>
+</head>
+<body>
+
+  <!-- Top Score & Timer Bar -->
+  <div class="top-bar">
+    <div class="team-box yellow">
+      <div class="team-label">TEAM YELLOW</div>
+      <div id="score-yellow" class="team-score">0</div>
+    </div>
+
+    <div id="timer-display" class="timer-pill">60</div>
+
+    <div class="team-box white">
+      <div class="team-label">TEAM WHITE</div>
+      <div id="score-white" class="team-score">0</div>
+    </div>
+  </div>
+
+  <!-- Main Drawing Canvas & Overlays -->
+  <div class="canvas-area" id="canvas-container">
+    <canvas id="pad"></canvas>
+
+    <!-- 1. Ready / Peek Overlay -->
+    <div id="ready-overlay" class="overlay">
+      <h1 id="turn-heading">TEAM YELLOW'S TURN</h1>
+      <p>Pass the laptop to the artist! Make sure your team can't see the screen before you peek at your word.</p>
+
+      <div id="word-box" class="secret-word-box hidden">ROLLER COASTER</div>
+
+      <div>
+        <button id="peek-btn" class="secondary-btn" onclick="peekWord()">Tap to Peek Secret Word</button>
+        <button id="start-draw-btn" class="big-btn hidden" onclick="startDrawing()">Hide Word &amp; Start 60s</button>
+      </div>
+    </div>
+
+    <!-- 2. Round Over Overlay -->
+    <div id="end-overlay" class="overlay hidden">
+      <h1 id="end-title">TIME'S UP!</h1>
+      <p id="end-word-reveal" style="font-size:1.5rem; color:#ffffff;">The word was: <strong style="color:#FFD700;">DRAGON</strong></p>
+      <button class="big-btn" onclick="prepareNextTurn()">Next Team's Turn</button>
+    </div>
+  </div>
+
+  <!-- Drawing Toolbar -->
+  <div class="toolbar">
+    <div class="tool-group">
+      <button id="col-yellow" class="color-dot active" style="background:#FFD700;" onclick="setBrush('#FFD700', 6, 'col-yellow')"></button>
+      <button id="col-white" class="color-dot" style="background:#FFFFFF;" onclick="setBrush('#FFFFFF', 6, 'col-white')"></button>
+      <button id="col-thick" class="tool-btn" onclick="toggleThickness()">Thick Brush</button>
+      <button id="tool-eraser" class="tool-btn" onclick="setBrush('#111111', 26, 'tool-eraser')">Eraser</button>
+      <button class="tool-btn" onclick="clearCanvas()">Clear</button>
+    </div>
+
+    <div class="tool-group">
+      <button class="tool-btn" onclick="skipWord()">Skip Word</button>
+      <button class="got-it-btn" onclick="wordGuessed()">✓ Got It! (+1)</button>
+    </div>
+  </div>
+
+  <script>
+    const WORDS = [
+      "Airplane", "Alligator", "Astronaut", "Banana", "Basketball",
+      "Bicycle", "Birthday Cake", "Bridge", "Butterfly", "Cactus",
+      "Campfire", "Castle", "Cat", "Cheeseburger", "Clock",
+      "Cloud", "Cowboy", "Crown", "Dinosaur", "Dragon",
+      "Elephant", "Eyeglasses", "Fireworks", "Fishbowl", "Flamingo",
+      "Ghost", "Giraffe", "Guitar", "Helicopter", "Hot Dog",
+      "Ice Cream Cone", "Igloo", "Island", "Jellyfish", "Kangaroo",
+      "Kite", "Ladder", "Lighthouse", "Lightning Bolt", "Lion",
+      "Mermaid", "Microphone", "Moon", "Mountain", "Octopus",
+      "Owl", "Palm Tree", "Pancakes", "Penguin", "Pirate Ship",
+      "Pizza", "Popcorn", "Rainbow", "Robot", "Rocket Ship",
+      "Roller Coaster", "Scarecrow", "Shark", "Skateboard", "Snowman",
+      "Spider Web", "Starfish", "Submarine", "Sunglasses", "Taco",
+      "Telescope", "Tent", "Tornado", "Train", "Treasure Chest",
+      "Treehouse", "Turtle", "Umbrella", "Unicorn", "Volcano",
+      "Waterfall", "Whale", "Windmill", "Wizard", "Zebra"
+    ];
+
+    let usedWords = [];
+    let currentWord = "";
+    let currentTeam = "yellow"; // "yellow" or "white"
+    let scores = { yellow: 0, white: 0 };
+    let timeLeft = 60;
+    let timerInterval = null;
+    let roundRunning = false;
+
+    const canvas = document.getElementById('pad');
+    const ctx = canvas.getContext('2d');
+    const container = document.getElementById('canvas-container');
+
+    let drawing = false;
+    let brushColor = '#FFD700';
+    let baseSize = 6;
+    let isThick = false;
+
+    function resizeCanvas() {
+      // Save existing drawing before resize
+      const temp = document.createElement('canvas');
+      temp.width = canvas.width;
+      temp.height = canvas.height;
+      temp.getContext('2d').drawImage(canvas, 0, 0);
+
+      canvas.width = container.clientWidth;
+      canvas.height = container.clientHeight;
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.drawImage(temp, 0, 0);
+    }
+
+    function getNewWord() {
+      if (usedWords.length === WORDS.length) usedWords = [];
+      const available = WORDS.filter(w => !usedWords.includes(w));
+      const pick = available[Math.floor(Math.random() * available.length)];
+      usedWords.push(pick);
+      return pick;
+    }
+
+    function setBrush(color, size, activeId) {
+      brushColor = color;
+      baseSize = size;
+      document.querySelectorAll('.color-dot, #tool-eraser').forEach(el => el.classList.remove('active'));
+      if (activeId) document.getElementById(activeId).classList.add('active');
+    }
+
+    function toggleThickness() {
+      isThick = !isThick;
+      const btn = document.getElementById('col-thick');
+      btn.classList.toggle('active', isThick);
+      btn.textContent = isThick ? 'Thick: ON' : 'Thick Brush';
+    }
+
+    function clearCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+
+    function getCoords(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: clientX - rect.left,
+        y: clientY - rect.top
+      };
+    }
+
+    function startStroke(e) {
+      if (!roundRunning) return;
+      e.preventDefault();
+      drawing = true;
+      const pos = getCoords(e);
+      ctx.beginPath();
+      ctx.moveTo(pos.x, pos.y);
+    }
+
+    function moveStroke(e) {
+      if (!drawing || !roundRunning) return;
+      e.preventDefault();
+      const pos = getCoords(e);
+      ctx.strokeStyle = brushColor;
+      ctx.lineWidth = brushColor === '#111111' ? 28 : (isThick ? 14 : 6);
+      ctx.lineTo(pos.x, pos.y);
+      ctx.stroke();
+    }
+
+    function endStroke() {
+      drawing = false;
+    }
+
+    canvas.addEventListener('pointerdown', startStroke);
+    canvas.addEventListener('pointermove', moveStroke);
+    window.addEventListener('pointerup', endStroke);
+
+    function prepareNextTurn() {
+      clearInterval(timerInterval);
+      roundRunning = false;
+      clearCanvas();
+
+      currentWord = getNewWord();
+      const heading = document.getElementById('turn-heading');
+      if (currentTeam === 'yellow') {
+        heading.textContent = "TEAM YELLOW'S TURN";
+        heading.style.color = "#FFD700";
+      } else {
+        heading.textContent = "TEAM WHITE'S TURN";
+        heading.style.color = "#FFFFFF";
+      }
+
+      document.getElementById('word-box').textContent = currentWord.toUpperCase();
+      document.getElementById('word-box').classList.add('hidden');
+      document.getElementById('peek-btn').classList.remove('hidden');
+      document.getElementById('start-draw-btn').classList.add('hidden');
+      document.getElementById('end-overlay').classList.add('hidden');
+      document.getElementById('ready-overlay').classList.remove('hidden');
+
+      const timerEl = document.getElementById('timer-display');
+      timerEl.textContent = '60';
+      timerEl.classList.remove('urgent');
+    }
+
+    function peekWord() {
+      document.getElementById('word-box').classList.remove('hidden');
+      document.getElementById('peek-btn').classList.add('hidden');
+      document.getElementById('start-draw-btn').classList.remove('hidden');
+    }
+
+    function startDrawing() {
+      document.getElementById('ready-overlay').classList.add('hidden');
+      roundRunning = true;
+      timeLeft = 60;
+
+      const timerEl = document.getElementById('timer-display');
+      timerEl.textContent = timeLeft;
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        timerEl.textContent = timeLeft;
+        if (timeLeft <= 10) {
+          timerEl.classList.add('urgent');
+        }
+        if (timeLeft <= 0) {
+          finishRound("TIME'S UP!");
+        }
+      }, 1000);
+    }
+
+    function wordGuessed() {
+      if (!roundRunning) return;
+      scores[currentTeam]++;
+      document.getElementById('score-yellow').textContent = scores.yellow;
+      document.getElementById('score-white').textContent = scores.white;
+      finishRound("GUESSED IT!");
+    }
+
+    function skipWord() {
+      if (!roundRunning) return;
+      clearCanvas();
+      currentWord = getNewWord();
+      // Briefly show new word on screen for artist
+      const timerEl = document.getElementById('timer-display');
+      const prevText = timerEl.textContent;
+      timerEl.textContent = currentWord.toUpperCase();
+      setTimeout(() => {
+        if (roundRunning) timerEl.textContent = timeLeft;
+      }, 1800);
+    }
+
+    function finishRound(titleText) {
+      roundRunning = false;
+      clearInterval(timerInterval);
+      document.getElementById('end-title').textContent = titleText;
+      document.getElementById('end-word-reveal').innerHTML =
+        `The word was: <strong style="color:#FFD700;">${currentWord.toUpperCase()}</strong>`;
+      document.getElementById('end-overlay').classList.remove('hidden');
+
+      // Switch teams for next round
+      currentTeam = currentTeam === 'yellow' ? 'white' : 'yellow';
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+    prepareNextTurn();
+  </script>
+</body>
+</html>
