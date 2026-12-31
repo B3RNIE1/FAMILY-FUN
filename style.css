@@ -1,0 +1,156 @@
+/* Reset & Touch Optimization */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  /* Prevents double-tap zoom delay on touchscreens */
+  touch-action: manipulation; 
+  user-select: none;
+}
+
+body {
+  background-color: #0a0a0a;
+  /* Repeating Yellow Squiggly Lines Pattern */
+  background-image: url("data:image/svg+xml,%3Csvg width='120' height='120' viewBox='0 0 120 120' xmlns='http://w3.org d='M10 20 Q 25 5, 40 20 T 70 20 T 100 20' fill='none' stroke='%23FFD700' stroke-width='3.5' stroke-linecap='round' opacity='0.45'/%3E%3Cpath d='M20 75 Q 35 95, 50 75 T 80 75 T 110 75' fill='none' stroke='%23FFD700' stroke-width='3.5' stroke-linecap='round' opacity='0.45'/%3E%3Cpath d='M85 10 Q 100 25, 85 40 T 85 70' fill='none' stroke='%23FFD700' stroke-width='3' stroke-linecap='round' opacity='0.35'/%3E%3Cpath d='M25 45 Q 10 60, 25 75 T 25 105' fill='none' stroke='%23FFD700' stroke-width='3' stroke-linecap='round' opacity='0.35'/%3E%3C/svg%3E");
+  color: #ffffff;
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 30px 20px;
+}
+
+/* Header Styling */
+header {
+  text-align: center;
+  background: rgba(10, 10, 10, 0.85);
+  padding: 20px 40px;
+  border-radius: 20px;
+  border: 3px solid #FFD700;
+  margin-bottom: 40px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.8);
+}
+
+header h1 {
+  font-size: 2.8rem;
+  color: #FFD700;
+  margin-bottom: 8px;
+}
+
+header p {
+  font-size: 1.3rem;
+  color: #e0e0e0;
+}
+
+/* Game Cards Grid */
+.game-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 30px;
+  width: 100%;
+  max-width: 1100px;
+}
+
+.game-card {
+  background-color: #161616;
+  border: 4px solid #FFD700;
+  border-radius: 24px;
+  padding: 40px 20px;
+  color: white;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+  box-shadow: 0 10px 20px rgba(0, 0, 0, 0.7);
+}
+
+.game-card:active {
+  transform: scale(0.95);
+  background-color: #262200;
+}
+
+.game-card .emoji {
+  font-size: 4.5rem;
+  margin-bottom: 15px;
+}
+
+.game-card h2 {
+  font-size: 1.8rem;
+  color: #FFD700;
+  margin-bottom: 8px;
+}
+
+.game-card p {
+  font-size: 1.1rem;
+  color: #bbbbbb;
+}
+
+/* 95% Full-Screen Game Overlay */
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.88);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+.modal.hidden {
+  display: none;
+}
+
+.modal-content {
+  width: 95vw;
+  height: 94vh;
+  background-color: #121212;
+  border: 4px solid #FFD700;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 0 40px rgba(255, 215, 0, 0.25);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #1c1c1c;
+  padding: 12px 24px;
+  border-bottom: 3px solid #FFD700;
+}
+
+#modal-title {
+  font-size: 1.5rem;
+  font-weight: bold;
+  color: #FFD700;
+}
+
+.close-btn {
+  background-color: #FFD700;
+  color: #000000;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-size: 1.2rem;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.close-btn:active {
+  transform: scale(0.95);
+  background-color: #e6c200;
+}
+
+#game-frame {
+  width: 100%;
+  height: 100%;
+  background-color: #0a0a0a;
+}
