@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Imposter</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 760px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      color: #FFD700;
+      margin-bottom: 10px;
+      letter-spacing: 1px;
+    }
+
+    p.subtitle {
+      font-size: 1.2rem;
+      color: #cccccc;
+      margin-bottom: 28px;
+      max-width: 560px;
+      line-height: 1.4;
+    }
+
+    /* Player Count Selector */
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      width: 100%;
+      max-width: 500px;
+      margin-bottom: 32px;
+    }
+
+    .count-btn {
+      background-color: #141414;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 22px 10px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.12s ease, background-color 0.12s ease;
+    }
+
+    .count-btn.selected {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .count-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Primary Yellow Action Button */
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 18px;
+      padding: 20px 44px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(255, 215, 0, 0.25);
+    }
+
+    .big-btn:active {
+      transform: scale(0.96);
+    }
+
+    .secondary-btn {
+      background-color: #181818;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 16px 32px;
+      font-size: 1.25rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Secret Role Reveal Card */
+    .role-card {
+      width: 100%;
+      max-width: 520px;
+      min-height: 280px;
+      background-color: #141414;
+      border: 4px solid #FFD700;
+      border-radius: 24px;
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 28px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    }
+
+    .player-badge {
+      background-color: #FFD700;
+      color: #080808;
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 1.2rem;
+      margin-bottom: 18px;
+    }
+
+    .secret-word {
+      font-size: 2.5rem;
+      font-weight: bold;
+      color: #FFD700;
+      margin: 12px 0;
+    }
+
+    .secret-word.imposter-text {
+      color: #FF4D4D;
+    }
+
+    .role-hint {
+      font-size: 1.15rem;
+      color: #cccccc;
+      line-height: 1.4;
+    }
+
+    /* Discussion & Locations Screen */
+    .timer-box {
+      font-size: 3.2rem;
+      font-weight: bold;
+      color: #FFD700;
+      background: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 12px 36px;
+      margin-bottom: 20px;
+    }
+
+    .locations-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 24px;
+    }
+
+    .loc-chip {
+      background-color: #141414;
+      border: 2px solid #333;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 1rem;
+      color: #e0e0e0;
+      cursor: pointer;
+    }
+
+    .loc-chip.crossed {
+      text-decoration: line-through;
+      opacity: 0.35;
+      border-color: #222;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Setup Screen -->
+  <div id="setup-screen" class="screen">
+    <h1>IMPOSTER</h1>
+    <p class="subtitle">Everyone gets the same secret location except one Imposter. Ask questions to catch who is faking it!</p>
+    
+    <p style="color:#FFD700; font-weight:bold; font-size:1.2rem; margin-bottom:14px;">HOW MANY PLAYERS?</p>
+    <div class="count-grid">
+      <button class="count-btn" onclick="selectCount(3)">3</button>
+      <button class="count-btn selected" onclick="selectCount(4)">4</button>
+      <button class="count-btn" onclick="selectCount(5)">5</button>
+      <button class="count-btn" onclick="selectCount(6)">6</button>
+    </div>
+
+    <button class="big-btn" onclick="startGame()">Start Round</button>
+  </div>
+
+  <!-- 2. Pass & Reveal Screen -->
+  <div id="pass-screen" class="screen hidden">
+    <div id="player-label" class="player-badge">PLAYER 1 OF 4</div>
+
+    <!-- Hidden State (Before Tapping) -->
+    <div id="card-hidden" class="role-card">
+      <h2 style="font-size:1.8rem; margin-bottom:12px;">Pass laptop to this player</h2>
+      <p class="role-hint">Make sure nobody else is looking at the screen before tapping below.</p>
+    </div>
+
+    <!-- Revealed State (After Tapping) -->
+    <div id="card-revealed" class="role-card hidden">
+      <p style="font-size:1.1rem; color:#aaaaaa;">YOUR SECRET ROLE:</p>
+      <div id="secret-display" class="secret-word">BEACH</div>
+      <p id="secret-instructions" class="role-hint">Answer questions carefully so the Imposter doesn't guess the location!</p>
+    </div>
+
+    <button id="reveal-btn" class="big-btn" onclick="revealRole()">Tap to Reveal Secret</button>
+    <button id="next-btn" class="big-btn hidden" onclick="nextPlayer()">Hide &amp; Pass to Next Player</button>
+  </div>
+
+  <!-- 3. Discussion & Voting Screen -->
+  <div id="play-screen" class="screen hidden">
+    <h1>ASK QUESTIONS!</h1>
+    <p class="subtitle" style="margin-bottom:14px;">Take turns asking one question at a time. Tap locations below to cross them off.</p>
+    
+    <div id="timer" class="timer-box">05:00</div>
+
+    <div id="locations-list" class="locations-grid"></div>
+
+    <div class="action-row">
+      <button class="big-btn" onclick="revealImposter()">Reveal Imposter</button>
+      <button class="secondary-btn" onclick="resetToSetup()">New Game</button>
+    </div>
+  </div>
+
+  <!-- 4. End Result Screen -->
+  <div id="result-screen" class="screen hidden">
+    <h1 id="imposter-reveal-title">PLAYER 2 WAS THE IMPOSTER!</h1>
+    <p id="location-reveal-sub" class="subtitle" style="font-size:1.5rem; color:#ffffff;">The secret location was: <strong>PIRATE SHIP</strong></p>
+    <button class="big-btn" onclick="resetToSetup()">Play Again</button>
+  </div>
+
+  <script>
+    const LOCATIONS = [
+      "Airplane", "Amusement Park", "Bakery", "Bank",
+      "Beach", "Bowling Alley", "Camping Trip", "Castle",
+      "Circus", "Cruise Ship", "Grocery Store", "Hospital",
+      "Hotel", "Library", "Movie Theater", "Museum",
+      "Pirate Ship", "Police Station", "Restaurant", "School",
+      "Space Station", "Submarine", "Train", "Zoo"
+    ];
+
+    let playerCount = 4;
+    let currentPlayer = 1;
+    let imposterIndex = 1;
+    let secretLocation = "";
+    let timerInterval = null;
+    let secondsLeft = 300;
+
+    function selectCount(num) {
+      playerCount = num;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.classList.toggle('selected', parseInt(btn.textContent) === num);
+      });
+    }
+
+    function showScreen(id) {
+      ['setup-screen', 'pass-screen', 'play-screen', 'result-screen'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function startGame() {
+      currentPlayer = 1;
+      imposterIndex = Math.floor(Math.random() * playerCount) + 1;
+      secretLocation = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      setupTurnUI();
+      showScreen('pass-screen');
+    }
+
+    function setupTurnUI() {
+      document.getElementById('player-label').textContent = `PLAYER ${currentPlayer} OF ${playerCount}`;
+      document.getElementById('card-hidden').classList.remove('hidden');
+      document.getElementById('card-revealed').classList.add('hidden');
+      document.getElementById('reveal-btn').classList.remove('hidden');
+      document.getElementById('next-btn').classList.add('hidden');
+
+      if (currentPlayer === playerCount) {
+        document.getElementById('next-btn').textContent = "Hide & Start Discussion";
+      } else {
+        document.getElementById('next-btn').textContent = "Hide & Pass to Next Player";
+      }
+    }
+
+    function revealRole() {
+      const secretDisplay = document.getElementById('secret-display');
+      const secretInstructions = document.getElementById('secret-instructions');
+
+      if (currentPlayer === imposterIndex) {
+        secretDisplay.textContent = "YOU ARE THE IMPOSTER";
+        secretDisplay.classList.add('imposter-text');
+        secretInstructions.textContent = "You don't know the location! Listen closely to others' answers and blend in.";
+      } else {
+        secretDisplay.textContent = secretLocation.toUpperCase();
+        secretDisplay.classList.remove('imposter-text');
+        secretInstructions.textContent = "Answer questions subtly so you prove you know the location without giving it away.";
+      }
+
+      document.getElementById('card-hidden').classList.add('hidden');
+      document.getElementById('card-revealed').classList.remove('hidden');
+      document.getElementById('reveal-btn').classList.add('hidden');
+      document.getElementById('next-btn').classList.remove('hidden');
+    }
+
+    function nextPlayer() {
+      if (currentPlayer < playerCount) {
+        currentPlayer++;
+        setupTurnUI();
+      } else {
+        startDiscussion();
+      }
+    }
+
+    function startDiscussion() {
+      const list = document.getElementById('locations-list');
+      list.innerHTML = '';
+      LOCATIONS.forEach(loc => {
+        const chip = document.createElement('div');
+        chip.className = 'loc-chip';
+        chip.textContent = loc;
+        chip.onclick = () => chip.classList.toggle('crossed');
+        list.appendChild(chip);
+      });
+
+      secondsLeft = 300;
+      updateTimerDisplay();
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsLeft--;
+        updateTimerDisplay();
+        if (secondsLeft <= 0) {
+          clearInterval(timerInterval);
+          document.getElementById('timer').textContent = "TIME'S UP!";
+        }
+      }, 1000);
+
+      showScreen('play-screen');
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(secondsLeft / 60);
+      const secs = secondsLeft % 60;
+      document.getElementById('timer').textContent = 
+        `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+    }
+
+    function revealImposter() {
+      clearInterval(timerInterval);
+      document.getElementById('imposter-reveal-title').textContent = `PLAYER ${imposterIndex} WAS THE IMPOSTER!`;
+      document.getElementById('location-reveal-sub').innerHTML = `The secret location was: <strong style="color:#FFD700;">${secretLocation.toUpperCase()}</strong>`;
+      showScreen('result-screen');
+    }
+
+    function resetToSetup() {
+      clearInterval(timerInterval);
+      showScreen('setup-screen');
+    }
+  </script>
+</body>
+</html>
