@@ -1,0 +1,381 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Battleship</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+      user-select: none;
+    }
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .screen {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+      max-width: 460px;
+      background-color: rgba(14, 14, 14, 0.92);
+      border: 3px solid #FFD700;
+      border-radius: 20px;
+      padding: 22px 18px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+    .screen.active { display: flex; }
+    h1 { color: #FFD700; font-size: 1.75rem; margin-bottom: 6px; }
+    p { color: #d4d4d4; font-size: 1rem; margin-bottom: 14px; }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      gap: 4px;
+      width: 100%;
+      max-width: 340px;
+      aspect-ratio: 1 / 1;
+      background-color: #161616;
+      padding: 8px;
+      border-radius: 14px;
+      border: 2px solid #FFD700;
+      margin-bottom: 16px;
+    }
+    .cell {
+      background-color: #1f242d;
+      border-radius: 6px;
+      border: 1px solid #2e3644;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 1.1rem;
+      transition: transform 0.1s ease;
+    }
+    .cell:active { transform: scale(0.9); }
+    .cell.ship { background-color: #FFD700; border-color: #FFF2A6; }
+    .cell.hit { background-color: #FF4757; border-color: #FF8A93; color: #fff; }
+    .cell.hit::after { content: "✕"; }
+    .cell.miss { background-color: #2f3542; border-color: #57606f; color: #a4b0be; }
+    .cell.miss::after { content: "•"; }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      width: 100%;
+      margin-bottom: 10px;
+    }
+    .btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 12px;
+      padding: 13px 18px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+      flex: 1;
+    }
+    .btn:active { transform: scale(0.96); background-color: #e6c200; }
+    .btn-secondary {
+      background-color: #1e1e1e;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+    }
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .ship-status {
+      font-size: 0.95rem;
+      color: #FFD700;
+      margin-bottom: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Screen 1: Fleet Placement -->
+  <div id="screen-setup" class="screen active">
+    <h1 id="setup-title">Player 1: Place Fleet</h1>
+    <p id="setup-sub">Tap the grid to place your ships.</p>
+    <div id="ship-indicator" class="ship-status">Placing: Carrier (4 tiles)</div>
+    <div id="setup-board" class="board"></div>
+    <div class="controls">
+      <button class="btn btn-secondary" onclick="toggleOrientation()">Rotate: <span id="orient-label">Horizontal</span></button>
+      <button class="btn btn-secondary" onclick="randomizeFleet()">Randomize</button>
+    </div>
+    <div class="controls">
+      <button class="btn btn-secondary" onclick="clearFleet()">Clear</button>
+      <button id="confirm-fleet-btn" class="btn" disabled onclick="confirmFleet()">Lock Fleet</button>
+    </div>
+  </div>
+
+  <!-- Screen 2: Pass Device Privacy Screen -->
+  <div id="screen-pass" class="screen">
+    <h1 id="pass-title">Pass the Device!</h1>
+    <p id="pass-sub">Hand the screen to Player 2.</p>
+    <button id="pass-btn" class="btn" onclick="handlePassContinue()">I'm Ready</button>
+  </div>
+
+  <!-- Screen 3: Battle Radar -->
+  <div id="screen-battle" class="screen">
+    <h1 id="battle-title">Player 1's Radar</h1>
+    <p id="battle-sub">Tap a tile to fire a torpedo!</p>
+    <div id="battle-board" class="board"></div>
+    <button id="end-turn-btn" class="btn" style="display:none;" onclick="nextTurn()">Pass Turn</button>
+  </div>
+
+  <!-- Screen 4: Victory -->
+  <div id="screen-win" class="screen">
+    <h1 id="win-title">Player 1 Wins!</h1>
+    <p>All enemy battleships have been sunk!</p>
+    <button class="btn" onclick="resetGame()">Play Again</button>
+  </div>
+
+  <script>
+    const SIZE = 8;
+    const SHIPS = [
+      { name: 'Battleship', len: 4 },
+      { name: 'Cruiser', len: 3 },
+      { name: 'Submarine', len: 3 },
+      { name: 'Destroyer', len: 2 }
+    ];
+
+    let setupPlayer = 1;
+    let currentShipIdx = 0;
+    let isHorizontal = true;
+    let grids = { 1: createEmptyGrid(), 2: createEmptyGrid() };
+    let shots = { 1: createEmptyGrid(), 2: createEmptyGrid() };
+    let activeAttacker = 1;
+    let hasFiredThisTurn = false;
+    let passAction = null;
+
+    function createEmptyGrid() {
+      return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+    }
+
+    function renderSetupBoard() {
+      const boardEl = document.getElementById('setup-board');
+      boardEl.innerHTML = '';
+      const grid = grids[setupPlayer];
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (grid[r][c] === 1) cell.classList.add('ship');
+          cell.onclick = () => placeShipAt(r, c);
+          boardEl.appendChild(cell);
+        }
+      }
+
+      const indicator = document.getElementById('ship-indicator');
+      const confirmBtn = document.getElementById('confirm-fleet-btn');
+
+      if (currentShipIdx < SHIPS.length) {
+        const s = SHIPS[currentShipIdx];
+        indicator.textContent = `Placing: ${s.name} (${s.len} tiles)`;
+        confirmBtn.disabled = true;
+      } else {
+        indicator.textContent = 'All 4 ships placed!';
+        confirmBtn.disabled = false;
+      }
+    }
+
+    function toggleOrientation() {
+      isHorizontal = !isHorizontal;
+      document.getElementById('orient-label').textContent = isHorizontal ? 'Horizontal' : 'Vertical';
+    }
+
+    function canPlace(grid, r, c, len, horiz) {
+      for (let i = 0; i < len; i++) {
+        const nr = horiz ? r : r + i;
+        const nc = horiz ? c + i : c;
+        if (nr >= SIZE || nc >= SIZE || grid[nr][nc] !== 0) return false;
+      }
+      return true;
+    }
+
+    function placeShipAt(r, c) {
+      if (currentShipIdx >= SHIPS.length) return;
+      const len = SHIPS[currentShipIdx].len;
+      const grid = grids[setupPlayer];
+
+      if (!canPlace(grid, r, c, len, isHorizontal)) return;
+
+      for (let i = 0; i < len; i++) {
+        const nr = isHorizontal ? r : r + i;
+        const nc = isHorizontal ? c + i : c;
+        grid[nr][nc] = 1;
+      }
+      currentShipIdx++;
+      renderSetupBoard();
+    }
+
+    function clearFleet() {
+      grids[setupPlayer] = createEmptyGrid();
+      currentShipIdx = 0;
+      renderSetupBoard();
+    }
+
+    function randomizeFleet() {
+      const grid = createEmptyGrid();
+      for (const ship of SHIPS) {
+        let placed = false;
+        while (!placed) {
+          const horiz = Math.random() < 0.5;
+          const r = Math.floor(Math.random() * SIZE);
+          const c = Math.floor(Math.random() * SIZE);
+          if (canPlace(grid, r, c, ship.len, horiz)) {
+            for (let i = 0; i < ship.len; i++) {
+              const nr = horiz ? r : r + i;
+              const nc = horiz ? c + i : c;
+              grid[nr][nc] = 1;
+            }
+            placed = true;
+          }
+        }
+      }
+      grids[setupPlayer] = grid;
+      currentShipIdx = SHIPS.length;
+      renderSetupBoard();
+    }
+
+    function confirmFleet() {
+      if (setupPlayer === 1) {
+        showPassScreen('Pass to Player 2', 'Player 2: Set up your secret fleet without peeking!', () => {
+          setupPlayer = 2;
+          currentShipIdx = 0;
+          document.getElementById('setup-title').textContent = 'Player 2: Place Fleet';
+          renderSetupBoard();
+          switchScreen('screen-setup');
+        });
+      } else {
+        showPassScreen('Battle Ready!', 'Pass the device to Player 1 to fire the first shot!', () => {
+          activeAttacker = 1;
+          startBattleTurn();
+        });
+      }
+    }
+
+    function showPassScreen(title, sub, callback) {
+      document.getElementById('pass-title').textContent = title;
+      document.getElementById('pass-sub').textContent = sub;
+      passAction = callback;
+      switchScreen('screen-pass');
+    }
+
+    function handlePassContinue() {
+      if (passAction) passAction();
+    }
+
+    function startBattleTurn() {
+      hasFiredThisTurn = false;
+      document.getElementById('end-turn-btn').style.display = 'none';
+      document.getElementById('battle-title').textContent = `Player ${activeAttacker}'s Radar`;
+      document.getElementById('battle-sub').textContent = 'Tap an enemy coordinate to fire!';
+      renderBattleBoard();
+      switchScreen('screen-battle');
+    }
+
+    function renderBattleBoard() {
+      const boardEl = document.getElementById('battle-board');
+      boardEl.innerHTML = '';
+      const myShots = shots[activeAttacker];
+
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          if (myShots[r][c] === 2) cell.classList.add('hit');
+          if (myShots[r][c] === 1) cell.classList.add('miss');
+          cell.onclick = () => fireShot(r, c);
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function fireShot(r, c) {
+      if (hasFiredThisTurn) return;
+      const myShots = shots[activeAttacker];
+      if (myShots[r][c] !== 0) return;
+
+      const defender = activeAttacker === 1 ? 2 : 1;
+      const enemyGrid = grids[defender];
+      hasFiredThisTurn = true;
+
+      if (enemyGrid[r][c] === 1) {
+        myShots[r][c] = 2; // Hit
+        renderBattleBoard();
+        if (checkVictory(activeAttacker, defender)) {
+          document.getElementById('win-title').textContent = `Player ${activeAttacker} Wins!`;
+          switchScreen('screen-win');
+          return;
+        }
+        document.getElementById('battle-sub').innerHTML = '<span style="color:#FF4757; font-weight:bold;">DIRECT HIT!</span>';
+      } else {
+        myShots[r][c] = 1; // Miss
+        renderBattleBoard();
+        document.getElementById('battle-sub').innerHTML = '<span style="color:#a4b0be; font-weight:bold;">Splash... Miss!</span>';
+      }
+
+      document.getElementById('end-turn-btn').style.display = 'block';
+    }
+
+    function checkVictory(attacker, defender) {
+      const enemyGrid = grids[defender];
+      const myShots = shots[attacker];
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if (enemyGrid[r][c] === 1 && myShots[r][c] !== 2) {
+            return false;
+          }
+        }
+      }
+      return true;
+    }
+
+    function nextTurn() {
+      activeAttacker = activeAttacker === 1 ? 2 : 1;
+      showPassScreen(
+        `Pass to Player ${activeAttacker}`,
+        `Hand the screen to Player ${activeAttacker} for their turn.`,
+        () => startBattleTurn()
+      );
+    }
+
+    function resetGame() {
+      setupPlayer = 1;
+      currentShipIdx = 0;
+      isHorizontal = true;
+      document.getElementById('orient-label').textContent = 'Horizontal';
+      document.getElementById('setup-title').textContent = 'Player 1: Place Fleet';
+      grids = { 1: createEmptyGrid(), 2: createEmptyGrid() };
+      shots = { 1: createEmptyGrid(), 2: createEmptyGrid() };
+      renderSetupBoard();
+      switchScreen('screen-setup');
+    }
+
+    function switchScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    renderSetupBoard();
+  </script>
+</body>
+</html>
