@@ -7,10 +7,20 @@
   user-select: none;
 }
 
+/* Reset & Touch Optimization */
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  touch-action: manipulation; 
+  user-select: none;
+}
+
+/* REPLACE YOUR OLD BODY BLOCK WITH THIS: */
 body {
   background-color: #080808;
   color: #ffffff;
-  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-family: 'Outfit', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
   min-height: 100vh;
   display: flex;
   flex-direction: column;
@@ -19,6 +29,20 @@ body {
   position: relative;
   overflow-x: hidden;
 }
+
+/* ADD THIS NEW BLOCK RIGHT BELOW BODY: */
+header h1, .game-card h2, #modal-title {
+  font-family: 'Fredoka', 'Segoe UI', sans-serif;
+  letter-spacing: 1px;
+}
+
+/* Tall Background Layer for Smooth Parallax Scrolling */
+.squiggle-bg {
+  position: fixed;
+  top: 0;
+  left: 0;
+...
+
 
 /* Tall Background Layer for Smooth Parallax Scrolling */
 .squiggle-bg {
