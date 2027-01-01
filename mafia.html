@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Mafia Party</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 680px;
+      background: #141414;
+      border: 4px solid #FFD700;
+      border-radius: 24px;
+      padding: 28px;
+      text-align: center;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+    }
+
+    h1 {
+      color: #FFD700;
+      font-size: 2.4rem;
+      letter-spacing: 1.5px;
+      margin-bottom: 8px;
+    }
+
+    h2 {
+      color: #FFD700;
+      font-size: 1.8rem;
+      margin-bottom: 12px;
+    }
+
+    p {
+      color: #cccccc;
+      font-size: 1.15rem;
+      line-height: 1.45;
+      margin-bottom: 18px;
+    }
+
+    /* Setup Inputs */
+    .count-row {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .count-btn {
+      background: #1d1d1d;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+      border-radius: 12px;
+      width: 52px;
+      height: 52px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .count-btn.active {
+      background: #FFD700;
+      color: #080808;
+    }
+
+    .names-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .name-input {
+      background: #0b0b0b;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-size: 1.1rem;
+      font-weight: bold;
+      text-align: center;
+      user-select: text;
+    }
+
+    .name-input:focus {
+      outline: none;
+      border-color: #FFD700;
+    }
+
+    /* Buttons */
+    .btn-primary {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 38px;
+      font-size: 1.3rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+      margin-top: 6px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.96);
+    }
+
+    .btn-danger {
+      background-color: #ff4757;
+      color: #ffffff;
+    }
+
+    /* Role Reveal Card */
+    .role-card {
+      background: #0b0b0b;
+      border: 3px solid #FFD700;
+      border-radius: 20px;
+      padding: 28px 20px;
+      margin: 18px 0;
+    }
+
+    .role-icon {
+      font-size: 4rem;
+      margin-bottom: 10px;
+    }
+
+    .role-title {
+      font-size: 2.2rem;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+
+    .mafia-color { color: #ff4757; }
+    .doctor-color { color: #2ed573; }
+    .detective-color { color: #1e90ff; }
+    .villager-color { color: #FFD700; }
+
+    /* Player Target Selection Grid */
+    .target-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .target-btn {
+      background: #1b1b1b;
+      border: 3px solid #444;
+      border-radius: 14px;
+      padding: 16px 12px;
+      color: #ffffff;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .target-btn.selected {
+      border-color: #FFD700;
+      background: #2b2400;
+      color: #FFD700;
+    }
+
+    .target-btn:active {
+      transform: scale(0.95);
+    }
+
+    .timer-pill {
+      display: inline-block;
+      background: #0b0b0b;
+      border: 3px solid #FFD700;
+      color: #FFD700;
+      border-radius: 30px;
+      padding: 8px 24px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      margin-bottom: 14px;
+    }
+
+    .clue-box {
+      background: #10243e;
+      border: 2px solid #1e90ff;
+      border-radius: 14px;
+      padding: 14px;
+      margin: 14px 0;
+      font-size: 1.25rem;
+      font-weight: bold;
+      color: #70a1ff;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SETUP SCREEN -->
+  <div id="setup-screen" class="container">
+    <h1>🕵️ MAFIA</h1>
+    <p>Choose how many players are joining (3–8) and enter names:</p>
+
+    <div class="count-row" id="count-row">
+      <button class="count-btn" onclick="setPlayerCount(3, this)">3</button>
+      <button class="count-btn active" onclick="setPlayerCount(4, this)">4</button>
+      <button class="count-btn" onclick="setPlayerCount(5, this)">5</button>
+      <button class="count-btn" onclick="setPlayerCount(6, this)">6</button>
+      <button class="count-btn" onclick="setPlayerCount(7, this)">7</button>
+      <button class="count-btn" onclick="setPlayerCount(8, this)">8</button>
+    </div>
+
+    <div class="names-grid" id="names-grid"></div>
+
+    <div id="role-preview" style="color:#aaa; font-size:0.95rem; margin-bottom:16px;"></div>
+
+    <button class="btn-primary" onclick="startGame()">Deal Secret Roles</button>
+  </div>
+
+  <!-- 2. PASS & REVEAL ROLES -->
+  <div id="reveal-screen" class="container hidden">
+    <h2 id="reveal-header">Pass to Player 1</h2>
+    <p id="reveal-sub">Make sure nobody else is looking at the screen!</p>
+
+    <div id="reveal-card" class="role-card hidden">
+      <div class="role-icon" id="role-icon">🔪</div>
+      <div class="role-title" id="role-title">MAFIA</div>
+      <p id="role-desc" style="margin-bottom:0;"></p>
+    </div>
+
+    <button id="reveal-btn" class="btn-primary" onclick="toggleReveal()">Tap to See My Role</button>
+  </div>
+
+  <!-- 3. NIGHT PHASE -->
+  <div id="night-screen" class="container hidden">
+    <h1 style="color:#70a1ff;">🌙 NIGHT PHASE</h1>
+    <h2 id="night-step-title">Everyone Close Your Eyes</h2>
+    <p id="night-step-desc">Put your heads down. Only open your eyes when called!</p>
+
+    <div id="night-targets" class="target-grid hidden"></div>
+    <div id="detective-result" class="clue-box hidden"></div>
+
+    <button id="night-action-btn" class="btn-primary" onclick="advanceNight()">Start Night Actions</button>
+  </div>
+
+  <!-- 4. DAY PHASE & DISCUSSION -->
+  <div id="day-screen" class="container hidden">
+    <h1>☀️ MORNING REPORT</h1>
+    <div class="role-card" style="border-color:#FFD700;">
+      <h2 id="morning-headline" style="font-size:1.7rem;">Everyone Survived!</h2>
+      <p id="morning-sub" style="margin-bottom:0;">Discuss who you think the Mafia is!</p>
+    </div>
+
+    <div class="timer-pill">⏱ Discussion: <span id="day-timer">120</span>s</div>
+    <br>
+    <button class="btn-primary" onclick="openVoting()">Go to Town Vote</button>
+  </div>
+
+  <!-- 5. VOTING PHASE -->
+  <div id="vote-screen" class="container hidden">
+    <h1>⚖️ TOWN VOTE</h1>
+    <p>Tap the player the town votes to eliminate (or skip if tied):</p>
+
+    <div id="vote-targets" class="target-grid"></div>
+
+    <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:10px;">
+      <button class="btn-primary btn-danger" onclick="confirmVote(true)">Eliminate Selected</button>
+      <button class="btn-primary" style="background:#222; color:#FFD700; border:2px solid #FFD700;" onclick="confirmVote(false)">Skip Vote (No One)</button>
+    </div>
+  </div>
+
+  <!-- 6. GAME OVER SCREEN -->
+  <div id="gameover-screen" class="container hidden">
+    <h1 id="winner-banner">🏆 TOWN WINS!</h1>
+    <p id="winner-sub" style="font-size:1.3rem;">All Mafia members have been eliminated!</p>
+
+    <div id="final-roles-list" class="role-card" style="text-align:left;"></div>
+
+    <button class="btn-primary" onclick="resetToSetup()">Play Again</button>
+  </div>
+
+  <script>
+    let playerCount = 4;
+    let players = []; // { name, role, alive }
+    let revealIdx = 0;
+    let isRoleVisible = false;
+
+    let nightQueue = [];
+    let nightStepIdx = -1;
+    let selectedTargetIdx = null;
+    let mafiaTarget = null;
+    let doctorTarget = null;
+    let dayInterval = null;
+
+    const ROLE_INFO = {
+      Mafia: {
+        icon: '🔪',
+        colorClass: 'mafia-color',
+        desc: 'You are in the Mafia! Secretly eliminate the townspeople at night and blend in during the day.'
+      },
+      Doctor: {
+        icon: '🩺',
+        colorClass: 'doctor-color',
+        desc: 'You are the Doctor! Each night, choose one player (including yourself) to protect from the Mafia.'
+      },
+      Detective: {
+        icon: '🔍',
+        colorClass: 'detective-color',
+        desc: 'You are the Detective! Each night, investigate one player to learn if they are Mafia or Innocent.'
+      },
+      Villager: {
+        icon: '🏡',
+        colorClass: 'villager-color',
+        desc: 'You are an innocent Villager! Pay close attention during discussions and vote out the Mafia.'
+      }
+    };
+
+    function setPlayerCount(count, btn) {
+      playerCount = count;
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderNameInputs();
+    }
+
+    function renderNameInputs() {
+      const grid = document.getElementById('names-grid');
+      const existing = Array.from(grid.querySelectorAll('input')).map(inp => inp.value);
+      grid.innerHTML = '';
+
+      for (let i = 0; i < playerCount; i++) {
+        const inp = document.createElement('input');
+        inp.type = 'text';
+        inp.className = 'name-input';
+        inp.placeholder = `Player ${i + 1}`;
+        inp.value = existing[i] || `Player ${i + 1}`;
+        grid.appendChild(inp);
+      }
+
+      const mafiaNum = playerCount >= 7 ? 2 : 1;
+      const hasDoc = playerCount >= 4;
+      const hasDet = playerCount >= 5;
+      const villNum = playerCount - mafiaNum - (hasDoc ? 1 : 0) - (hasDet ? 1 : 0);
+
+      let summary = `Roles: ${mafiaNum} Mafia`;
+      if (hasDoc) summary += `, 1 Doctor`;
+      if (hasDet) summary += `, 1 Detective`;
+      if (villNum > 0) summary += `, ${villNum} Villager${villNum > 1 ? 's' : ''}`;
+      document.getElementById('role-preview').textContent = summary;
+    }
+
+    function startGame() {
+      const inputs = document.querySelectorAll('#names-grid input');
+      const names = Array.from(inputs).map((inp, i) => inp.value.trim() || `Player ${i + 1}`);
+
+      // Build balanced role deck
+      let roles = [];
+      const mafiaNum = playerCount >= 7 ? 2 : 1;
+      for (let i = 0; i < mafiaNum; i++) roles.push('Mafia');
+      if (playerCount >= 4) roles.push('Doctor');
+      if (playerCount >= 5) roles.push('Detective');
+      while (roles.length < playerCount) roles.push('Villager');
+
+      // Shuffle roles
+      for (let i = roles.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [roles[i], roles[j]] = [roles[j], roles[i]];
+      }
+
+      players = names.map((name, i) => ({
+        name,
+        role: roles[i],
+        alive: true
+      }));
+
+      revealIdx = 0;
+      isRoleVisible = false;
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('reveal-screen').classList.remove('hidden');
+      updateRevealUI();
+    }
+
+    function updateRevealUI() {
+      const p = players[revealIdx];
+      document.getElementById('reveal-header').textContent = `Pass Laptop to ${p.name}`;
+      document.getElementById('reveal-sub').textContent = 'Make sure nobody else is peeking!';
+      document.getElementById('reveal-card').classList.add('hidden');
+      document.getElementById('reveal-btn').textContent = 'Tap to See My Role';
+      isRoleVisible = false;
+    }
+
+    function toggleReveal() {
+      const p = players[revealIdx];
+      const card = document.getElementById('reveal-card');
+      const btn = document.getElementById('reveal-btn');
+
+      if (!isRoleVisible) {
+        const info = ROLE_INFO[p.role];
+        document.getElementById('role-icon').textContent = info.icon;
+        const titleEl = document.getElementById('role-title');
+        titleEl.textContent = p.role.toUpperCase();
+        titleEl.className = `role-title ${info.colorClass}`;
+
+        let extraTeammate = '';
+        if (p.role === 'Mafia') {
+          const partners = players.filter((other, idx) => other.role === 'Mafia' && idx !== revealIdx);
+          if (partners.length > 0) {
+            extraTeammate = ` (Partner: ${partners.map(x => x.name).join(', ')})`;
+          }
+        }
+        document.getElementById('role-desc').textContent = info.desc + extraTeammate;
+
+        card.classList.remove('hidden');
+        btn.textContent = revealIdx < players.length - 1 ? 'Hide & Pass to Next Player' : 'Hide & Begin Night 1';
+        isRoleVisible = true;
+      } else {
+        revealIdx++;
+        if (revealIdx < players.length) {
+          updateRevealUI();
+        } else {
+          document.getElementById('reveal-screen').classList.add('hidden');
+          beginNightPhase();
+        }
+      }
+    }
+
+    function beginNightPhase() {
+      mafiaTarget = null;
+      doctorTarget = null;
+      selectedTargetIdx = null;
+      nightStepIdx = -1;
+
+      nightQueue = ['Mafia'];
+      if (players.some(p => p.alive && p.role === 'Doctor')) nightQueue.push('Doctor');
+      if (players.some(p => p.alive && p.role === 'Detective')) nightQueue.push('Detective');
+
+      document.getElementById('night-screen').classList.remove('hidden');
+      document.getElementById('night-step-title').textContent = 'Everyone Close Your Eyes';
+      document.getElementById('night-step-desc').textContent = 'Put your heads down. Only open your eyes when your role is called!';
+      document.getElementById('night-targets').classList.add('hidden');
+      document.getElementById('detective-result').classList.add('hidden');
+      document.getElementById('night-action-btn').textContent = 'Wake Up Mafia';
+    }
+
+    function advanceNight() {
+      const clueBox = document.getElementById('detective-result');
+
+      // Process selection from previous step
+      if (nightStepIdx >= 0) {
+        const currentRole = nightQueue[nightStepIdx];
+
+        if (selectedTargetIdx === null) {
+          alert('Please tap a player first!');
+          return;
+        }
+
+        if (currentRole === 'Mafia') {
+          mafiaTarget = selectedTargetIdx;
+        } else if (currentRole === 'Doctor') {
+          doctorTarget = selectedTargetIdx;
+        } else if (currentRole === 'Detective') {
+          // If detective hasn't viewed the clue yet, show it first
+          if (clueBox.classList.contains('hidden')) {
+            const suspect = players[selectedTargetIdx];
+            const isMafia = suspect.role === 'Mafia';
+            clueBox.textContent = isMafia
+              ? `🚨 ${suspect.name} IS IN THE MAFIA!`
+              : `✅ ${suspect.name} is NOT in the Mafia.`;
+            clueBox.classList.remove('hidden');
+            document.getElementById('night-targets').classList.add('hidden');
+            document.getElementById('night-action-btn').textContent = 'Close Eyes & Finish Night';
+            return;
+          }
+        }
+      }
+
+      nightStepIdx++;
+      selectedTargetIdx = null;
+      clueBox.classList.add('hidden');
+
+      if (nightStepIdx >= nightQueue.length) {
+        resolveNight();
+        return;
+      }
+
+      const role = nightQueue[nightStepIdx];
+      const targetsEl = document.getElementById('night-targets');
+      targetsEl.classList.remove('hidden');
+      targetsEl.innerHTML = '';
+
+      if (role === 'Mafia') {
+        document.getElementById('night-step-title').textContent = '🔪 Mafia, Open Your Eyes';
+        document.getElementById('night-step-desc').textContent = 'Silently agree on one player to eliminate tonight:';
+        document.getElementById('night-action-btn').textContent = 'Confirm & Close Eyes';
+      } else if (role === 'Doctor') {
+        document.getElementById('night-step-title').textContent = '🩺 Doctor, Open Your Eyes';
+        document.getElementById('night-step-desc').textContent = 'Choose one player to protect tonight:';
+        document.getElementById('night-action-btn').textContent = 'Protect & Close Eyes';
+      } else if (role === 'Detective') {
+        document.getElementById('night-step-title').textContent = '🔍 Detective, Open Your Eyes';
+        document.getElementById('night-step-desc').textContent = 'Choose one player to investigate:';
+        document.getElementById('night-action-btn').textContent = 'Investigate Player';
+      }
+
+      players.forEach((p, idx) => {
+        if (!p.alive) return;
+        if (role === 'Mafia' && p.role === 'Mafia') return; // Mafia can't target themselves
+        if (role === 'Detective' && p.role === 'Detective') return;
+
+        const btn = document.createElement('button');
+        btn.className = 'target-btn';
+        btn.textContent = p.name;
+        btn.onclick = () => {
+          selectedTargetIdx = idx;
+          document.querySelectorAll('#night-targets .target-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        };
+        targetsEl.appendChild(btn);
+      });
+    }
+
+    function resolveNight() {
+      document.getElementById('night-screen').classList.add('hidden');
+
+      let headline = '';
+      let sub = '';
+
+      if (mafiaTarget !== null && mafiaTarget !== doctorTarget) {
+        players[mafiaTarget].alive = false;
+        headline = `💀 ${players[mafiaTarget].name} was eliminated overnight!`;
+        sub = 'Everyone open your eyes! Discuss who could be behind this.';
+      } else if (mafiaTarget !== null && mafiaTarget === doctorTarget) {
+        headline = '🛡️ The Doctor saved the target! Nobody died!';
+        sub = 'Everyone open your eyes! Share clues and debate who the Mafia is.';
+      } else {
+        headline = '☀️ A peaceful night passed.';
+        sub = 'Discuss who looks suspicious!';
+      }
+
+      if (checkWinCondition()) return;
+
+      document.getElementById('morning-headline').textContent = headline;
+      document.getElementById('morning-sub').textContent = sub;
+      document.getElementById('day-screen').classList.remove('hidden');
+
+      let timeLeft = 120;
+      document.getElementById('day-timer').textContent = timeLeft;
+      clearInterval(dayInterval);
+      dayInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('day-timer').textContent = timeLeft;
+        if (timeLeft <= 0) {
+          clearInterval(dayInterval);
+        }
+      }, 1000);
+    }
+
+    function openVoting() {
+      clearInterval(dayInterval);
+      document.getElementById('day-screen').classList.add('hidden');
+      document.getElementById('vote-screen').classList.remove('hidden');
+
+      selectedTargetIdx = null;
+      const voteGrid = document.getElementById('vote-targets');
+      voteGrid.innerHTML = '';
+
+      players.forEach((p, idx) => {
+        if (!p.alive) return;
+        const btn = document.createElement('button');
+        btn.className = 'target-btn';
+        btn.textContent = p.name;
+        btn.onclick = () => {
+          selectedTargetIdx = idx;
+          document.querySelectorAll('#vote-targets .target-btn').forEach(b => b.classList.remove('selected'));
+          btn.classList.add('selected');
+        };
+        voteGrid.appendChild(btn);
+      });
+    }
+
+    function confirmVote(eliminate) {
+      if (eliminate) {
+        if (selectedTargetIdx === null) {
+          alert('Tap a player to vote them out, or tap Skip Vote.');
+          return;
+        }
+        players[selectedTargetIdx].alive = false;
+      }
+
+      document.getElementById('vote-screen').classList.add('hidden');
+      if (checkWinCondition()) return;
+      beginNightPhase();
+    }
+
+    function checkWinCondition() {
+      const aliveMafia = players.filter(p => p.alive && p.role === 'Mafia').length;
+      const aliveTown = players.filter(p => p.alive && p.role !== 'Mafia').length;
+
+      if (aliveMafia === 0) {
+        showGameOver('🏆 TOWN WINS!', 'All Mafia members were caught and eliminated!');
+        return true;
+      }
+
+      if (aliveMafia >= aliveTown) {
+        showGameOver('🔪 MAFIA WINS!', 'The Mafia has taken over the town!');
+        return true;
+      }
+
+      return false;
+    }
+
+    function showGameOver(banner, sub) {
+      document.getElementById('winner-banner').textContent = banner;
+      document.getElementById('winner-banner').style.color = banner.includes('TOWN') ? '#FFD700' : '#ff4757';
+      document.getElementById('winner-sub').textContent = sub;
+
+      const list = document.getElementById('final-roles-list');
+      list.innerHTML = '<div style="color:#FFD700; font-weight:bold; margin-bottom:10px; font-size:1.2rem;">Final Role Reveal:</div>';
+
+      players.forEach(p => {
+        const info = ROLE_INFO[p.role];
+        const row = document.createElement('div');
+        row.style.padding = '6px 0';
+        row.style.fontSize = '1.15rem';
+        row.style.borderBottom = '1px solid #222';
+        row.innerHTML = `
+          <strong>${p.name}</strong> — <span class="${info.colorClass}">${info.icon} ${p.role}</span>
+          <span style="color:#888; font-size:0.95rem;">(${p.alive ? 'Survived' : 'Eliminated'})</span>
+        `;
+        list.appendChild(row);
+      });
+
+      document.getElementById('gameover-screen').classList.remove('hidden');
+    }
+
+    function resetToSetup() {
+      document.getElementById('gameover-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    }
+
+    // Initialize default 4 player inputs
+    renderNameInputs();
+  </script>
+</body>
+</html>
