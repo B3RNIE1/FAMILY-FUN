@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Scattergories</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 14px;
+      gap: 6px;
+    }
+
+    /* Dual-Sided Category Panels (Top is rotated 180° for across-the-table reading!) */
+    .table-side {
+      flex: 1;
+      min-height: 0;
+      background-color: #121212;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .table-side.top-facing {
+      transform: rotate(180deg);
+    }
+
+    .cat-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 5px 12px;
+      height: 100%;
+    }
+
+    .cat-item {
+      background-color: #191919;
+      border: 1.5px solid #2e2e2e;
+      border-radius: 8px;
+      padding: 4px 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: clamp(0.75rem, 1.35vw, 0.98rem);
+      font-weight: 600;
+      color: #f2f2f2;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    .cat-num {
+      color: #FFD700;
+      font-weight: 900;
+      min-width: 20px;
+    }
+
+    /* Center Control Hub (Letter Die + Timer + Controls) */
+    .center-hub {
+      flex-shrink: 0;
+      background-color: #161616;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 8px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      box-shadow: 0 0 25px rgba(255, 215, 0, 0.2);
+    }
+
+    .letter-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .letter-die {
+      width: 62px;
+      height: 62px;
+      background-color: #FFD700;
+      color: #080808;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.6rem;
+      font-weight: 900;
+      box-shadow: 0 4px 15px rgba(255, 215, 0, 0.4);
+    }
+
+    .timer-display {
+      font-size: 2.3rem;
+      font-weight: 900;
+      color: #FFD700;
+      min-width: 115px;
+      text-align: center;
+      background-color: #0c0c0c;
+      border: 2px solid #333;
+      border-radius: 12px;
+      padding: 4px 14px;
+    }
+
+    .timer-display.urgent {
+      color: #FF4D4D;
+      border-color: #FF4D4D;
+    }
+
+    .btn-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      font-size: 1rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .action-btn:active {
+      transform: scale(0.95);
+    }
+
+    .sec-btn {
+      background-color: #202020;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .sec-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Hidden State Before Round Starts */
+    .blurred-text {
+      filter: blur(6px);
+      opacity: 0.4;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Side (Rotated 180° for players sitting across the table) -->
+  <div class="table-side top-facing">
+    <div id="grid-top" class="cat-grid"></div>
+  </div>
+
+  <!-- Center Control Strip -->
+  <div class="center-hub">
+    <div class="letter-group">
+      <div id="letter-die" class="letter-die">?</div>
+      <button class="sec-btn" onclick="rollLetter()">Roll Letter</button>
+    </div>
+
+    <div id="timer-box" class="timer-display">03:00</div>
+
+    <div class="btn-row">
+      <button id="start-btn" class="action-btn" onclick="startNewRound()">New Round</button>
+      <button id="pause-btn" class="sec-btn" onclick="toggleTimer()">Start Timer</button>
+      <button class="sec-btn" onclick="toggleDuration()">3m</button>
+    </div>
+  </div>
+
+  <!-- Bottom Side (Normal orientation for players on this side) -->
+  <div class="table-side">
+    <div id="grid-bottom" class="cat-grid"></div>
+  </div>
+
+  <script>
+    // Allowed Letters (23 letters: A-Y without Q, X, Z)
+    const LETTERS = [
+      'A','B','C','D','E','F','G','H','I','J','K','L',
+      'M','N','O','P','R','S','T','U','V','W','Y'
+    ];
+
+    // Strict "No Grey Area" Categories (Concrete, factual nouns & proper nouns only!)
+    const CATEGORIES = [
+      "Countries",
+      "Cities",
+      "US States or Canadian Provinces",
+      "Animals",
+      "Birds",
+      "Ocean Creatures",
+      "Insects & Bugs",
+      "Dog Breeds",
+      "Fruits",
+      "Vegetables",
+      "Pizza Toppings",
+      "Ice Cream Flavors",
+      "Breakfast Foods",
+      "Desserts & Pastries",
+      "Candy & Chocolate Bars",
+      "Drinks & Beverages",
+      "Herbs & Spices",
+      "Sports",
+      "Olympic Events",
+      "Board Games",
+      "Video Games",
+      "Card Games",
+      "Musical Instruments",
+      "Music Genres",
+      "Singers or Bands",
+      "Movie Titles",
+      "TV Shows",
+      "Disney or Pixar Characters",
+      "Superheroes",
+      "Book Titles",
+      "Authors",
+      "Historical Figures",
+      "Jobs & Professions",
+      "School Subjects",
+      "College Majors",
+      "Languages",
+      "Currencies",
+      "Car Brands",
+      "Clothing Items",
+      "Footwear",
+      "Kitchen Appliances",
+      "Hand Tools",
+      "Furniture Items",
+      "Flowers & Trees",
+      "Precious Stones & Metals",
+      "Chemical Elements",
+      "Parts of the Human Body",
+      "Diseases or Medical Conditions",
+      "Modes of Transportation",
+      "Toys",
+      "Boy's First Names",
+      "Girl's First Names",
+      "Restaurants & Fast Food Chains",
+      "Supermarket Brands",
+      "Tech Companies",
+      "Colors",
+      "Shapes & Geometric Terms",
+      "Units of Measurement",
+      "Weather Phenomena",
+      "Planets, Moons & Constellations"
+    ];
+
+    let usedCategories = [];
+    let current12 = [];
+    let roundDuration = 180; // 180s (3 min) or 120s (2 min)
+    let secondsLeft = 180;
+    let timerRunning = false;
+    let timerInterval = null;
+    let isBlurred = true;
+    let audioCtx = null;
+
+    function playBuzzer() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.value = 180;
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.9);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.9);
+    }
+
+    function pick12Categories() {
+      if (usedCategories.length + 12 > CATEGORIES.length) {
+        usedCategories = [];
+      }
+      const available = CATEGORIES.filter(c => !usedCategories.includes(c));
+      // Shuffle available
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
+      }
+      const picked = available.slice(0, 12);
+      usedCategories.push(...picked);
+      return picked;
+    }
+
+    function renderGrids() {
+      const topEl = document.getElementById('grid-top');
+      const botEl = document.getElementById('grid-bottom');
+
+      const html = current12.map((cat, idx) => `
+        <div class="cat-item">
+          <span class="cat-num">${idx + 1}.</span>
+          <span class="${isBlurred ? 'blurred-text' : ''}">${cat}</span>
+        </div>
+      `).join('');
+
+      topEl.innerHTML = html;
+      botEl.innerHTML = html;
+    }
+
+    function rollLetter(onComplete) {
+      const dieEl = document.getElementById('letter-die');
+      let ticks = 0;
+      const spin = setInterval(() => {
+        const rand = LETTERS[Math.floor(Math.random() * LETTERS.length)];
+        dieEl.textContent = rand;
+        ticks++;
+        if (ticks >= 12) {
+          clearInterval(spin);
+          if (onComplete) onComplete();
+        }
+      }, 50);
+    }
+
+    function updateTimerDisplay() {
+      const mins = Math.floor(secondsLeft / 60);
+      const secs = secondsLeft % 60;
+      const box = document.getElementById('timer-box');
+      box.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      box.classList.toggle('urgent', secondsLeft <= 15 && secondsLeft > 0);
+    }
+
+    function startNewRound() {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      secondsLeft = roundDuration;
+      updateTimerDisplay();
+      document.getElementById('pause-btn').textContent = 'Pause';
+
+      current12 = pick12Categories();
+      isBlurred = true;
+      renderGrids();
+
+      rollLetter(() => {
+        isBlurred = false;
+        renderGrids();
+        startTimer();
+      });
+    }
+
+    function startTimer() {
+      if (timerRunning) return;
+      timerRunning = true;
+      document.getElementById('pause-btn').textContent = 'Pause';
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        secondsLeft--;
+        updateTimerDisplay();
+        if (secondsLeft <= 0) {
+          clearInterval(timerInterval);
+          timerRunning = false;
+          document.getElementById('timer-box').textContent = "TIME'S UP!";
+          document.getElementById('pause-btn').textContent = 'Done';
+          playBuzzer();
+        }
+      }, 1000);
+    }
+
+    function toggleTimer() {
+      if (secondsLeft <= 0) return;
+      if (isBlurred) {
+        isBlurred = false;
+        renderGrids();
+      }
+      if (timerRunning) {
+        clearInterval(timerInterval);
+        timerRunning = false;
+        document.getElementById('pause-btn').textContent = 'Resume';
+      } else {
+        startTimer();
+      }
+    }
+
+    function toggleDuration() {
+      roundDuration = roundDuration === 180 ? 120 : 180;
+      event.target.textContent = roundDuration === 180 ? '3m' : '2m';
+      if (!timerRunning) {
+        secondsLeft = roundDuration;
+        updateTimerDisplay();
+      }
+    }
+
+    // Initialize initial preview list (blurred until New Round is pressed)
+    current12 = pick12Categories();
+    renderGrids();
+    updateTimerDisplay();
+  </script>
+</body>
+</html>
