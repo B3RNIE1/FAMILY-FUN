@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Clue Sketch</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Setup Screen */
+    #setup-screen {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      gap: 20px;
+    }
+
+    h1 {
+      color: #FFD700;
+      font-size: 2.8rem;
+      letter-spacing: 1.5px;
+    }
+
+    .subtitle {
+      color: #cccccc;
+      font-size: 1.15rem;
+      max-width: 650px;
+      line-height: 1.5;
+    }
+
+    .count-row {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .count-btn {
+      background: #161616;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 16px 26px;
+      font-size: 1.35rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .count-btn.active {
+      background: #FFD700;
+      color: #080808;
+    }
+
+    .btn-primary {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 42px;
+      font-size: 1.35rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 215, 0, 0.3);
+      transition: transform 0.1s ease;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+
+    /* Top Control Bar during Game */
+    #top-bar {
+      height: 64px;
+      background: #141414;
+      border-bottom: 3px solid #FFD700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      gap: 12px;
+      z-index: 10;
+    }
+
+    #phase-banner {
+      font-size: 1.3rem;
+      font-weight: bold;
+      color: #FFD700;
+    }
+
+    #master-reveal-box {
+      background: #292200;
+      border: 2px solid #FFD700;
+      border-radius: 12px;
+      padding: 6px 20px;
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #FFD700;
+      letter-spacing: 1px;
+    }
+
+    .bar-btn {
+      background: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 1.05rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .bar-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Multi-Player Split Drawing Grid */
+    #boards-grid {
+      flex: 1;
+      display: grid;
+      gap: 10px;
+      padding: 10px;
+      width: 100%;
+      height: calc(100vh - 64px);
+    }
+
+    .grid-2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr; }
+    .grid-3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+    .grid-4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
+    .grid-5, .grid-6 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+
+    .player-zone {
+      background: #111111;
+      border: 3px solid #444;
+      border-radius: 16px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .zone-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      background: #181818;
+      border-bottom: 2px solid #2a2a2a;
+      font-weight: bold;
+      font-size: 1rem;
+      z-index: 4;
+    }
+
+    .zone-tools {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .mini-btn {
+      background: #242424;
+      color: #FFD700;
+      border: 1px solid #FFD700;
+      border-radius: 8px;
+      padding: 4px 10px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .mini-btn:active {
+      background: #FFD700;
+      color: #080808;
+    }
+
+    canvas {
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: block;
+      cursor: crosshair;
+    }
+
+    /* Private Clue Cover Overlay inside each player's box */
+    .clue-overlay {
+      position: absolute;
+      inset: 38px 0 0 0;
+      background: rgba(12, 12, 12, 0.96);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      text-align: center;
+      z-index: 6;
+      gap: 10px;
+    }
+
+    .clue-pills {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin: 4px 0;
+    }
+
+    .clue-pill {
+      background: #241e00;
+      border: 2px solid #FFD700;
+      color: #FFD700;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 1.1rem;
+      font-weight: bold;
+    }
+
+    /* Reveal Footer inside each box */
+    .reveal-footer {
+      position: absolute;
+      bottom: 8px;
+      left: 8px;
+      right: 8px;
+      background: rgba(15, 15, 15, 0.92);
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 6px 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      z-index: 7;
+    }
+
+    .revealed-clues-text {
+      font-size: 0.85rem;
+      color: #ccc;
+      text-align: left;
+    }
+
+    .got-it-btn {
+      background: #1e1e1e;
+      color: #2ed573;
+      border: 2px solid #2ed573;
+      border-radius: 10px;
+      padding: 6px 12px;
+      font-size: 0.95rem;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .got-it-btn.claimed {
+      background: #2ed573;
+      color: #080808;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SETUP SCREEN -->
+  <div id="setup-screen">
+    <h1>🎨 CLUE SKETCH</h1>
+    <p class="subtitle">
+      There is one hidden <strong>Master Word</strong>.<br>
+      Everyone gets <strong>3 unique, subtle hint words</strong>—no two players get the same hints!<br>
+      Peek at your clues, then everyone draws what they think the Master Word is at the same time!
+    </p>
+
+    <div class="count-row">
+      <button class="count-btn" onclick="selectCount(2, this)">2 Players</button>
+      <button class="count-btn" onclick="selectCount(3, this)">3 Players</button>
+      <button class="count-btn active" onclick="selectCount(4, this)">4 Players</button>
+      <button class="count-btn" onclick="selectCount(5, this)">5 Players</button>
+      <button class="count-btn" onclick="selectCount(6, this)">6 Players</button>
+    </div>
+
+    <button class="btn-primary" onclick="startRound()">Start Round</button>
+  </div>
+
+  <!-- 2. ACTIVE GAMEPLAY SCREEN -->
+  <div id="game-screen" class="hidden">
+    <div id="top-bar">
+      <div id="phase-banner">Step 1: Peek at Your 3 Clues!</div>
+      <div id="master-reveal-box" class="hidden">MASTER WORD: <span id="master-word-text">CAMPFIRE</span></div>
+      <div style="display:flex; gap:10px;">
+        <button id="main-action-btn" class="bar-btn" onclick="advancePhase()">Start 45s Drawing!</button>
+        <button class="bar-btn" style="background:#222; color:#FFD700; border:2px solid #FFD700;" onclick="backToSetup()">Players</button>
+      </div>
+    </div>
+
+    <div id="boards-grid" class="grid-4"></div>
+  </div>
+
+  <script>
+    // Each Master Word has 18 subtle, indirect hint words (3 unique hints per player for up to 6 players)
+    const PUZZLES = [
+      {
+        master: 'CAMPFIRE',
+        hints: [
+          'Sparks', 'Stories', 'Marshmallows',
+          'Smoke', 'Logs', 'Night',
+          'Warmth', 'Circle', 'Outdoors',
+          'Ashes', 'Crackling', 'Forest',
+          'Tents', 'Sticks', 'Orange',
+          'Guitar', 'Stars', 'Blankets'
+        ]
+      },
+      {
+        master: 'PIRATE SHIP',
+        hints: [
+          'Waves', 'Parrot', 'Map',
+          'Wooden', 'Gold', 'Compass',
+          'Sails', 'Anchor', 'Ocean',
+          'Cannon', 'Eyepatch', 'Treasure',
+          'Storm', 'Deck', 'Flag',
+          'Crew', 'Island', 'Hook'
+        ]
+      },
+      {
+        master: 'VOLCANO',
+        hints: [
+          'Mountain', 'Rumble', 'Ash',
+          'Island', 'Heat', 'Crater',
+          'Smoke', 'Melted', 'Rock',
+          'Red', 'Explode', 'Danger',
+          'Deep', 'Steam', 'Flow',
+          'Peak', 'Earth', 'Crust'
+        ]
+      },
+      {
+        master: 'ASTRONAUT',
+        hints: [
+          'Floating', 'Helmet', 'Stars',
+          'Silent', 'Moon', 'Suit',
+          'Rocket', 'Orbit', 'Gravity',
+          'Flag', 'Darkness', 'Oxygen',
+          'Mission', 'Boots', 'Planet',
+          'Visor', 'Launch', 'Space'
+        ]
+      },
+      {
+        master: 'BIRTHDAY CAKE',
+        hints: [
+          'Wish', 'Slices', 'Sweet',
+          'Party', 'Flame', 'Frosting',
+          'Once a Year', 'Plate', 'Song',
+          'Blow', 'Sprinkles', 'Layers',
+          'Guests', 'Fork', 'Wax',
+          'Celebration', 'Table', 'Gifts'
+        ]
+      },
+      {
+        master: 'ROLLER COASTER',
+        hints: [
+          'Screams', 'Tracks', 'Drop',
+          'Loops', 'Hands Up', 'Tickets',
+          'Fast', 'Seatbelt', 'Summer',
+          'Height', 'Clicks', 'Line',
+          'Park', 'Wind', 'Cart',
+          'Turns', 'Thrill', 'Steel'
+        ]
+      },
+      {
+        master: 'PENGUIN',
+        hints: [
+          'Tuxedo', 'Ice', 'Waddle',
+          'Cold', 'Swim', 'Beak',
+          'Snow', 'Slide', 'Fish',
+          'South', 'Flock', 'Flippers',
+          'Black & White', 'Egg', 'Frost',
+          'Ocean', 'Chilly', 'Bird'
+        ]
+      },
+      {
+        master: 'LIGHTHOUSE',
+        hints: [
+          'Beam', 'Rocks', 'Fog',
+          'Tower', 'Coast', 'Warning',
+          'Spiral', 'Sailors', 'Night',
+          'Stripes', 'Waves', 'Guide',
+          'Cliff', 'Spinning', 'Harbor',
+          'Tall', 'Lamp', 'Shore'
+        ]
+      },
+      {
+        master: 'TREEHOUSE',
+        hints: [
+          'Ladder', 'Branches', 'Secret',
+          'Leaves', 'Wooden', 'Backyard',
+          'Climb', 'Fort', 'Roof',
+          'High', 'Rope', 'Club',
+          'Window', 'Summer', 'Trunk',
+          'Nails', 'Birds', 'Hideout'
+        ]
+      },
+      {
+        master: 'SUBMARINE',
+        hints: [
+          'Deep', 'Window', 'Bubbles',
+          'Yellow', 'Ocean', 'Dive',
+          'Periscope', 'Silent', 'Crew',
+          'Pressure', 'Whales', 'Metal',
+          'Dark', 'Sonar', 'Hatch',
+          'Underwater', 'Captain', 'Propeller'
+        ]
+      },
+      {
+        master: 'SCARECROW',
+        hints: [
+          'Straw', 'Field', 'Hat',
+          'Crows', 'Autumn', 'Post',
+          'Corn', 'Flannel', 'Garden',
+          'Stuffed', 'Birds', 'Still',
+          'Harvest', 'Buttons', 'Pumpkins',
+          'Wind', 'Farm', 'Guard'
+        ]
+      },
+      {
+        master: 'ICE CREAM TRUCK',
+        hints: [
+          'Music', 'Summer', 'Cones',
+          'Street', 'Chasing', 'Melted',
+          'Sprinkles', 'Coins', 'Bell',
+          'Cold', 'Afternoon', 'Window',
+          'Flavor', 'Wheels', 'Treat',
+          'Neighborhood', 'Scoop', 'Sweet'
+        ]
+      }
+    ];
+
+    const PLAYER_COLORS = ['#FFD700', '#ff4757', '#2ed573', '#1e90ff', '#ff9f43', '#a55eea'];
+
+    let playerCount = 4;
+    let scores = [];
+    let playerClues = [];
+    let currentPuzzle = null;
+    let usedPuzzleIndices = [];
+    let phase = 'peek'; // 'peek' -> 'draw' -> 'reveal'
+    let timeLeft = 45;
+    let timerInterval = null;
+    let canvases = [];
+    let activeStrokes = new Map(); // Supports simultaneous multi-touch across all boxes
+
+    function selectCount(num, btn) {
+      playerCount = num;
+      document.querySelectorAll('.count-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+
+    function backToSetup() {
+      clearInterval(timerInterval);
+      document.getElementById('game-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    }
+
+    function pickPuzzle() {
+      if (usedPuzzleIndices.length >= PUZZLES.length) usedPuzzleIndices = [];
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * PUZZLES.length);
+      } while (usedPuzzleIndices.includes(idx));
+      usedPuzzleIndices.push(idx);
+      return PUZZLES[idx];
+    }
+
+    function startRound() {
+      if (scores.length !== playerCount) {
+        scores = Array(playerCount).fill(0);
+      }
+
+      currentPuzzle = pickPuzzle();
+
+      // Shuffle the 18 hints and deal 3 unique hints to each player
+      const shuffledHints = [...currentPuzzle.hints];
+      for (let i = shuffledHints.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffledHints[i], shuffledHints[j]] = [shuffledHints[j], shuffledHints[i]];
+      }
+
+      playerClues = [];
+      for (let p = 0; p < playerCount; p++) {
+        playerClues.push(shuffledHints.slice(p * 3, p * 3 + 3));
+      }
+
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('game-screen').classList.remove('hidden');
+
+      phase = 'peek';
+      document.getElementById('master-reveal-box').classList.add('hidden');
+      document.getElementById('phase-banner').classList.remove('hidden');
+      document.getElementById('phase-banner').textContent = 'Step 1: Take Turns Peeking at Your 3 Clues!';
+      document.getElementById('main-action-btn').textContent = 'Start 45s Drawing!';
+
+      buildBoards();
+    }
+
+    function buildBoards() {
+      const grid = document.getElementById('boards-grid');
+      grid.className = `grid-${playerCount}`;
+      grid.innerHTML = '';
+      canvases = [];
+
+      for (let i = 0; i < playerCount; i++) {
+        const pColor = PLAYER_COLORS[i];
+        const zone = document.createElement('div');
+        zone.className = 'player-zone';
+        zone.style.borderColor = pColor;
+
+        zone.innerHTML = `
+          <div class="zone-header">
+            <span style="color:${pColor};">Player ${i + 1} • Pts: <span id="pts-${i}">${scores[i]}</span></span>
+            <div class="zone-tools">
+              <button class="mini-btn" onclick="peekDuringDraw(${i})">👁 Clues</button>
+              <button class="mini-btn" onclick="clearCanvas(${i})">Clear</button>
+            </div>
+          </div>
+          <canvas id="canvas-${i}"></canvas>
+          <div id="overlay-${i}" class="clue-overlay">
+            <div style="color:${pColor}; font-weight:bold; font-size:1.15rem;">Player ${i + 1}'s Secret Hints</div>
+            <div id="clue-box-${i}" class="clue-pills hidden">
+              ${playerClues[i].map(w => `<span class="clue-pill">${w}</span>`).join('')}
+            </div>
+            <button id="peek-btn-${i}" class="mini-btn" style="padding:10px 18px; font-size:1rem;" onclick="togglePlayerClue(${i})">Tap to Peek at Clues</button>
+          </div>
+          <div id="footer-${i}" class="reveal-footer hidden">
+            <div class="revealed-clues-text">Hints: <strong>${playerClues[i].join(', ')}</strong></div>
+            <button id="claim-btn-${i}" class="got-it-btn" onclick="togglePoint(${i})">✓ Got It (+1)</button>
+          </div>
+        `;
+
+        grid.appendChild(zone);
+      }
+
+      // Initialize canvases after layout renders
+      requestAnimationFrame(() => {
+        for (let i = 0; i < playerCount; i++) {
+          const cvs = document.getElementById(`canvas-${i}`);
+          const rect = cvs.getBoundingClientRect();
+          cvs.width = rect.width;
+          cvs.height = rect.height;
+          const ctx = cvs.getContext('2d');
+          ctx.lineCap = 'round';
+          ctx.lineJoin = 'round';
+          ctx.lineWidth = 5;
+          ctx.strokeStyle = PLAYER_COLORS[i];
+          canvases.push({ cvs, ctx, color: PLAYER_COLORS[i], claimed: false });
+          attachDrawingEvents(cvs, i);
+        }
+      });
+    }
+
+    function togglePlayerClue(idx) {
+      const box = document.getElementById(`clue-box-${idx}`);
+      const btn = document.getElementById(`peek-btn-${idx}`);
+      const isHidden = box.classList.contains('hidden');
+
+      if (isHidden) {
+        box.classList.remove('hidden');
+        btn.textContent = 'Hide Clues';
+      } else {
+        box.classList.add('hidden');
+        btn.textContent = 'Tap to Peek at Clues';
+        if (phase === 'draw') {
+          document.getElementById(`overlay-${idx}`).classList.add('hidden');
+        }
+      }
+    }
+
+    function peekDuringDraw(idx) {
+      if (phase !== 'draw') return;
+      const ov = document.getElementById(`overlay-${idx}`);
+      const box = document.getElementById(`clue-box-${idx}`);
+      const btn = document.getElementById(`peek-btn-${idx}`);
+      ov.classList.remove('hidden');
+      box.classList.remove('hidden');
+      btn.textContent = 'Hide & Keep Drawing';
+    }
+
+    function clearCanvas(idx) {
+      const item = canvases[idx];
+      if (!item) return;
+      item.ctx.clearRect(0, 0, item.cvs.width, item.cvs.height);
+    }
+
+    function advancePhase() {
+      if (phase === 'peek') {
+        // Start Drawing Phase
+        phase = 'draw';
+        for (let i = 0; i < playerCount; i++) {
+          document.getElementById(`overlay-${i}`).classList.add('hidden');
+        }
+
+        timeLeft = 45;
+        const banner = document.getElementById('phase-banner');
+        banner.textContent = `✏️ Draw Together! Time Left: ${timeLeft}s`;
+        document.getElementById('main-action-btn').textContent = 'Reveal Word Now';
+
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+          timeLeft--;
+          banner.textContent = `✏️ Draw Together! Time Left: ${timeLeft}s`;
+          if (timeLeft <= 0) {
+            revealMasterWord();
+          }
+        }, 1000);
+      } else if (phase === 'draw') {
+        revealMasterWord();
+      } else if (phase === 'reveal') {
+        startRound();
+      }
+    }
+
+    function revealMasterWord() {
+      clearInterval(timerInterval);
+      phase = 'reveal';
+
+      document.getElementById('phase-banner').classList.add('hidden');
+      const revealBox = document.getElementById('master-reveal-box');
+      revealBox.classList.remove('hidden');
+      document.getElementById('master-word-text').textContent = currentPuzzle.master;
+      document.getElementById('main-action-btn').textContent = 'Next Round ➔';
+
+      for (let i = 0; i < playerCount; i++) {
+        document.getElementById(`overlay-${i}`).classList.add('hidden');
+        document.getElementById(`footer-${i}`).classList.remove('hidden');
+      }
+    }
+
+    function togglePoint(idx) {
+      const item = canvases[idx];
+      const btn = document.getElementById(`claim-btn-${idx}`);
+      item.claimed = !item.claimed;
+
+      if (item.claimed) {
+        scores[idx]++;
+        btn.classList.add('claimed');
+        btn.textContent = '★ Point Added!';
+      } else {
+        scores[idx] = Math.max(0, scores[idx] - 1);
+        btn.classList.remove('claimed');
+        btn.textContent = '✓ Got It (+1)';
+      }
+      document.getElementById(`pts-${idx}`).textContent = scores[idx];
+    }
+
+    // Multi-Touch Pointer Drawing (Allows all players to draw simultaneously)
+    function attachDrawingEvents(cvs, playerIdx) {
+      cvs.addEventListener('pointerdown', (e) => {
+        if (phase !== 'draw') return;
+        cvs.setPointerCapture(e.pointerId);
+        const rect = cvs.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (cvs.width / rect.width);
+        const y = (e.clientY - rect.top) * (cvs.height / rect.height);
+        activeStrokes.set(e.pointerId, { playerIdx, x, y });
+      });
+
+      cvs.addEventListener('pointermove', (e) => {
+        if (phase !== 'draw' || !activeStrokes.has(e.pointerId)) return;
+        const stroke = activeStrokes.get(e.pointerId);
+        if (stroke.playerIdx !== playerIdx) return;
+
+        const rect = cvs.getBoundingClientRect();
+        const x = (e.clientX - rect.left) * (cvs.width / rect.width);
+        const y = (e.clientY - rect.top) * (cvs.height / rect.height);
+
+        const ctx = canvases[playerIdx].ctx;
+        ctx.beginPath();
+        ctx.moveTo(stroke.x, stroke.y);
+        ctx.lineTo(x, y);
+        ctx.stroke();
+
+        stroke.x = x;
+        stroke.y = y;
+      });
+
+      const endStroke = (e) => activeStrokes.delete(e.pointerId);
+      cvs.addEventListener('pointerup', endStroke);
+      cvs.addEventListener('pointercancel', endStroke);
+    }
+  </script>
+</body>
+</html>
