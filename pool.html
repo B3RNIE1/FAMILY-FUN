@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>8-Ball Pool</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      overflow: hidden;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 860px;
+      background-color: #141414;
+      border: 2px solid #FFD700;
+      border-radius: 14px;
+      padding: 10px 18px;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+    .player-box {
+      display: flex;
+      flex-direction: column;
+      font-size: 0.95rem;
+      color: #888;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 2px solid transparent;
+    }
+    .player-box.active {
+      color: #ffffff;
+      border-color: #FFD700;
+      background-color: rgba(255, 215, 0, 0.12);
+    }
+    .player-name {
+      font-weight: bold;
+      font-size: 1.05rem;
+      color: #FFD700;
+    }
+    #status-msg {
+      font-size: 1.05rem;
+      font-weight: bold;
+      text-align: center;
+      color: #ffffff;
+    }
+    canvas {
+      background-color: #0f3d24;
+      border: 10px solid #2b1d12;
+      outline: 3px solid #FFD700;
+      border-radius: 18px;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+      max-width: 100%;
+      max-height: calc(100vh - 110px);
+      cursor: crosshair;
+    }
+    #win-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.85);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      text-align: center;
+      padding: 20px;
+    }
+    #win-overlay.show { display: flex; }
+    #win-overlay h1 {
+      color: #FFD700;
+      font-size: 2.4rem;
+      margin-bottom: 10px;
+    }
+    #win-overlay p {
+      font-size: 1.2rem;
+      color: #ddd;
+      margin-bottom: 24px;
+    }
+    .btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 12px;
+      padding: 14px 28px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .btn:active { transform: scale(0.96); }
+  </style>
+</head>
+<body>
+
+  <div class="hud">
+    <div id="p1-box" class="player-box active">
+      <span class="player-name">Player 1</span>
+      <span id="p1-type">Open Table</span>
+    </div>
+    <div id="status-msg">Player 1: Drag anywhere to shoot</div>
+    <div id="p2-box" class="player-box">
+      <span class="player-name">Player 2</span>
+      <span id="p2-type">Open Table</span>
+    </div>
+  </div>
+
+  <canvas id="table" width="840" height="440"></canvas>
+
+  <div id="win-overlay">
+    <h1 id="win-title">Player 1 Wins!</h1>
+    <p id="win-reason">Sunk the 8-ball cleanly!</p>
+    <button class="btn" onclick="initGame()">Play Again</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('table');
+    const ctx = canvas.getContext('2d');
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const BALL_R = 13;
+    const POCKET_R = 23;
+    const FRICTION = 0.986;
+    const MIN_SPEED = 0.08;
+    const MAX_POWER = 22;
+
+    const pockets = [
+      { x: 18, y: 18 },
+      { x: W / 2, y: 12 },
+      { x: W - 18, y: 18 },
+      { x: 18, y: H - 18 },
+      { x: W / 2, y: H - 12 },
+      { x: W - 18, y: H - 18 }
+    ];
+
+    const BALL_COLORS = {
+      0: '#ffffff',
+      1: '#FFD700', 2: '#1e90ff', 3: '#ff4757', 4: '#9b59b6',
+      5: '#ff7f50', 6: '#2ed573', 7: '#800000', 8: '#111111',
+      9: '#FFD700', 10: '#1e90ff', 11: '#ff4757', 12: '#9b59b6',
+      13: '#ff7f50', 14: '#2ed573', 15: '#800000'
+    };
+
+    let balls = [];
+    let currentPlayer = 1;
+    let playerTypes = { 1: null, 2: null }; // 'solid' or 'stripe'
+    let isMoving = false;
+    let isDragging = false;
+    let dragStart = null;
+    let dragCurrent = null;
+    let pocketedThisTurn = [];
+    let cueScratched = false;
+    let ballInHand = false;
+    let gameOver = false;
+
+    function initGame() {
+      document.getElementById('win-overlay').classList.remove('show');
+      balls = [];
+      currentPlayer = 1;
+      playerTypes = { 1: null, 2: null };
+      isMoving = false;
+      isDragging = false;
+      ballInHand = false;
+      gameOver = false;
+
+      // Cue ball
+      balls.push({ num: 0, x: W * 0.25, y: H / 2, vx: 0, vy: 0, pocketed: false });
+
+      // Rack 1-15 in triangle with 8-ball in center
+      const rackOrder = [1, 9, 2, 10, 8, 3, 11, 4, 12, 5, 13, 6, 14, 7, 15];
+      let idx = 0;
+      const startX = W * 0.72;
+      const startY = H / 2;
+      const spacing = BALL_R * 2 + 1.5;
+
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col <= row; col++) {
+          const x = startX + row * (spacing * 0.87);
+          const y = startY - (row * spacing) / 2 + col * spacing;
+          balls.push({ num: rackOrder[idx++], x, y, vx: 0, vy: 0, pocketed: false });
+        }
+      }
+
+      updateHUD();
+    }
+
+    function getCueBall() {
+      return balls.find(b => b.num === 0);
+    }
+
+    function updateHUD(customMsg) {
+      document.getElementById('p1-box').classList.toggle('active', currentPlayer === 1);
+      document.getElementById('p2-box').classList.toggle('active', currentPlayer === 2);
+
+      document.getElementById('p1-type').textContent = playerTypes[1]
+        ? (playerTypes[1] === 'solid' ? 'Solids (1–7)' : 'Stripes (9–15)')
+        : 'Open Table';
+      document.getElementById('p2-type').textContent = playerTypes[2]
+        ? (playerTypes[2] === 'solid' ? 'Solids (1–7)' : 'Stripes (9–15)')
+        : 'Open Table';
+
+      if (customMsg) {
+        document.getElementById('status-msg').textContent = customMsg;
+      } else if (ballInHand) {
+        document.getElementById('status-msg').textContent = `Player ${currentPlayer}: Tap table to place Cue Ball`;
+      } else {
+        document.getElementById('status-msg').textContent = `Player ${currentPlayer}: Drag back to aim & shoot`;
+      }
+    }
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) * (W / rect.width),
+        y: (clientY - rect.top) * (H / rect.height)
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (isMoving || gameOver) return;
+      const pos = getPointerPos(e);
+
+      if (ballInHand) {
+        const clampedX = Math.max(BALL_R + 24, Math.min(W - BALL_R - 24, pos.x));
+        const clampedY = Math.max(BALL_R + 24, Math.min(H - BALL_R - 24, pos.y));
+        const overlaps = balls.some(b => !b.pocketed && b.num !== 0 && Math.hypot(b.x - clampedX, b.y - clampedY) < BALL_R * 2.1);
+        if (!overlaps) {
+          const cue = getCueBall();
+          cue.x = clampedX;
+          cue.y = clampedY;
+          cue.vx = 0;
+          cue.vy = 0;
+          cue.pocketed = false;
+          ballInHand = false;
+          updateHUD();
+        }
+        return;
+      }
+
+      isDragging = true;
+      dragStart = pos;
+      dragCurrent = pos;
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!isDragging) return;
+      dragCurrent = getPointerPos(e);
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (!isDragging) return;
+      isDragging = false;
+
+      const dx = dragStart.x - dragCurrent.x;
+      const dy = dragStart.y - dragCurrent.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist > 10) {
+        const power = Math.min(dist * 0.12, MAX_POWER);
+        const angle = Math.atan2(dy, dx);
+        const cue = getCueBall();
+        cue.vx = Math.cos(angle) * power;
+        cue.vy = Math.sin(angle) * power;
+        isMoving = true;
+        pocketedThisTurn = [];
+        cueScratched = false;
+        updateHUD('Shot in progress...');
+      }
+      dragStart = null;
+      dragCurrent = null;
+    });
+
+    function updatePhysics() {
+      if (!isMoving) return;
+
+      let anyMoving = false;
+
+      // Move balls & wall bounces
+      for (const b of balls) {
+        if (b.pocketed) continue;
+
+        b.x += b.vx;
+        b.y += b.vy;
+        b.vx *= FRICTION;
+        b.vy *= FRICTION;
+
+        if (Math.hypot(b.vx, b.vy) < MIN_SPEED) {
+          b.vx = 0;
+          b.vy = 0;
+        } else {
+          anyMoving = true;
+        }
+
+        // Check pockets first
+        for (const p of pockets) {
+          if (Math.hypot(b.x - p.x, b.y - p.y) < POCKET_R) {
+            b.pocketed = true;
+            b.vx = 0;
+            b.vy = 0;
+            if (b.num === 0) {
+              cueScratched = true;
+            } else {
+              pocketedThisTurn.push(b.num);
+            }
+            break;
+          }
+        }
+
+        if (b.pocketed) continue;
+
+        // Cushion bounces
+        const pad = 20;
+        if (b.x - BALL_R < pad) { b.x = pad + BALL_R; b.vx *= -0.88; }
+        if (b.x + BALL_R > W - pad) { b.x = W - pad - BALL_R; b.vx *= -0.88; }
+        if (b.y - BALL_R < pad) { b.y = pad + BALL_R; b.vy *= -0.88; }
+        if (b.y + BALL_R > H - pad) { b.y = H - pad - BALL_R; b.vy *= -0.88; }
+      }
+
+      // Ball-to-ball elastic collisions
+      for (let i = 0; i < balls.length; i++) {
+        for (let j = i + 1; j < balls.length; j++) {
+          const b1 = balls[i];
+          const b2 = balls[j];
+          if (b1.pocketed || b2.pocketed) continue;
+
+          const dx = b2.x - b1.x;
+          const dy = b2.y - b1.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < BALL_R * 2 && dist > 0) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+
+            // Separate overlapping balls
+            const overlap = (BALL_R * 2 - dist) / 2;
+            b1.x -= nx * overlap;
+            b1.y -= ny * overlap;
+            b2.x += nx * overlap;
+            b2.y += ny * overlap;
+
+            // Exchange normal velocity
+            const dvx = b1.vx - b2.vx;
+            const dvy = b1.vy - b2.vy;
+            const dot = dvx * nx + dvy * ny;
+
+            if (dot > 0) {
+              const impulse = dot * 0.96;
+              b1.vx -= impulse * nx;
+              b1.vy -= impulse * ny;
+              b2.vx += impulse * nx;
+              b2.vy += impulse * ny;
+              anyMoving = true;
+            }
+          }
+        }
+      }
+
+      if (!anyMoving) {
+        isMoving = false;
+        evaluateTurn();
+      }
+    }
+
+    function evaluateTurn() {
+      const otherPlayer = currentPlayer === 1 ? 2 : 1;
+
+      // Check 8-ball sunk
+      if (pocketedThisTurn.includes(8)) {
+        const myType = playerTypes[currentPlayer];
+        const remainingMine = balls.filter(b =>
+          !b.pocketed && b.num !== 0 && b.num !== 8 &&
+          ((myType === 'solid' && b.num < 8) || (myType === 'stripe' && b.num > 8))
+        );
+
+        if (!myType || remainingMine.length > 0 || cueScratched) {
+          endGame(otherPlayer, `Player ${currentPlayer} sunk the 8-ball early or scratched!`);
+        } else {
+          endGame(currentPlayer, `Player ${currentPlayer} cleared their group and sunk the 8-ball!`);
+        }
+        return;
+      }
+
+      // Assign solids/stripes on first legal pocket
+      const objectBalls = pocketedThisTurn.filter(n => n !== 8);
+      if (!playerTypes[1] && objectBalls.length > 0 && !cueScratched) {
+        const firstBall = objectBalls[0];
+        playerTypes[currentPlayer] = firstBall < 8 ? 'solid' : 'stripe';
+        playerTypes[otherPlayer] = firstBall < 8 ? 'stripe' : 'solid';
+      }
+
+      // Check if player keeps turn
+      let keepTurn = false;
+      if (!cueScratched && objectBalls.length > 0) {
+        const myType = playerTypes[currentPlayer];
+        keepTurn = objectBalls.some(n => (myType === 'solid' && n < 8) || (myType === 'stripe' && n > 8));
+      }
+
+      if (cueScratched) {
+        ballInHand = true;
+        currentPlayer = otherPlayer;
+        updateHUD(`Scratch! Player ${currentPlayer} gets Ball-in-Hand`);
+        return;
+      }
+
+      if (!keepTurn) {
+        currentPlayer = otherPlayer;
+      }
+      updateHUD();
+    }
+
+    function endGame(winner, reason) {
+      gameOver = true;
+      document.getElementById('win-title').textContent = `Player ${winner} Wins!`;
+      document.getElementById('win-reason').textContent = reason;
+      document.getElementById('win-overlay').classList.add('show');
+    }
+
+    function drawTable() {
+      ctx.clearRect(0, 0, W, H);
+
+      // Felt markings
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.18)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(W * 0.25, 20);
+      ctx.lineTo(W * 0.25, H - 20);
+      ctx.stroke();
+
+      // Inner cushion border
+      ctx.strokeStyle = '#1b5e3a';
+      ctx.lineWidth = 16;
+      ctx.strokeRect(8, 8, W - 16, H - 16);
+
+      // Pockets
+      for (const p of pockets) {
+        ctx.fillStyle = '#050505';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, POCKET_R, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#FFD700';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Aiming guide & cue stick
+      if (isDragging && dragStart && dragCurrent && !isMoving) {
+        const cue = getCueBall();
+        const dx = dragStart.x - dragCurrent.x;
+        const dy = dragStart.y - dragCurrent.y;
+        const dist = Math.hypot(dx, dy);
+
+        if (dist > 10) {
+          const angle = Math.atan2(dy, dx);
+          const powerRatio = Math.min(dist * 0.12, MAX_POWER) / MAX_POWER;
+
+          // Dotted aim line
+          ctx.save();
+          ctx.strokeStyle = 'rgba(255, 215, 0, 0.75)';
+          ctx.setLineDash([6, 6]);
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(cue.x, cue.y);
+          ctx.lineTo(cue.x + Math.cos(angle) * (140 + powerRatio * 180), cue.y + Math.sin(angle) * (140 + powerRatio * 180));
+          ctx.stroke();
+          ctx.restore();
+
+          // Cue stick behind cue ball
+          const pullback = 22 + powerRatio * 55;
+          ctx.strokeStyle = '#d2a679';
+          ctx.lineWidth = 6;
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(cue.x - Math.cos(angle) * pullback, cue.y - Math.sin(angle) * pullback);
+          ctx.lineTo(cue.x - Math.cos(angle) * (pullback + 160), cue.y - Math.sin(angle) * (pullback + 160));
+          ctx.stroke();
+        }
+      }
+
+      // Draw balls
+      for (const b of balls) {
+        if (b.pocketed) continue;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+        ctx.fillStyle = b.num > 8 ? '#ffffff' : BALL_COLORS[b.num];
+        ctx.fill();
+
+        // Stripe band for 9-15
+        if (b.num > 8) {
+          ctx.clip();
+          ctx.fillStyle = BALL_COLORS[b.num];
+          ctx.fillRect(b.x - BALL_R, b.y - BALL_R * 0.55, BALL_R * 2, BALL_R * 1.1);
+        }
+
+        // Number circle
+        if (b.num !== 0) {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(b.x, b.y, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#000000';
+          ctx.font = 'bold 8px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(b.num, b.x, b.y + 0.5);
+        }
+
+        // Subtle outline
+        ctx.strokeStyle = 'rgba(0,0,0,0.45)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(b.x, b.y, BALL_R, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+
+    function loop() {
+      updatePhysics();
+      drawTable();
+      requestAnimationFrame(loop);
+    }
+
+    initGame();
+    loop();
+  </script>
+</body>
+</html>
