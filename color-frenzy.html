@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Color Frenzy</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+    }
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(10, 10, 10, 0.94);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+      padding: 20px;
+      text-align: center;
+    }
+    .overlay.hidden { display: none; }
+    .panel {
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 22px;
+      padding: 28px 24px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 12px 35px rgba(0, 0, 0, 0.85);
+    }
+    h1 { color: #FFD700; font-size: 2.1rem; margin-bottom: 10px; }
+    p { color: #d4d4d4; font-size: 1.05rem; margin-bottom: 20px; line-height: 1.4; }
+    .count-row {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+    .count-btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 14px;
+      border: 3px solid #FFD700;
+      background-color: #1c1c1c;
+      color: #FFD700;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .count-btn.active {
+      background-color: #FFD700;
+      color: #080808;
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: #1e1e1e;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #333;
+      font-weight: bold;
+    }
+    .dot {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+    }
+    .btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 32px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      width: 100%;
+    }
+    .btn:active { transform: scale(0.96); }
+
+    /* Top HUD Bar */
+    #hud {
+      position: fixed;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background-color: rgba(15, 15, 15, 0.9);
+      border: 2px solid #FFD700;
+      border-radius: 14px;
+      padding: 8px 16px;
+      z-index: 10;
+      pointer-events: none;
+    }
+    .score-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      font-weight: bold;
+      font-size: 1rem;
+      background-color: #1c1c1c;
+    }
+    #timer {
+      font-size: 1.3rem;
+      font-weight: 900;
+      color: #FFD700;
+      padding: 0 8px;
+    }
+    canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+    }
+    .podium-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 22px;
+    }
+    .podium-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 16px;
+      border-radius: 12px;
+      background-color: #1c1c1c;
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Setup Overlay -->
+  <div id="setup-screen" class="overlay">
+    <div class="panel">
+      <h1>Color Frenzy</h1>
+      <p>Everyone plays at the same time! Tap <strong>your color</strong> (+1 pt).<br>Tapping <strong style="color:#ff2e4c;">RED</strong> or <strong>missing</strong> loses 1 pt!</p>
+
+      <div class="count-row">
+        <button class="count-btn" onclick="selectCount(3)">3</button>
+        <button class="count-btn active" onclick="selectCount(4)">4</button>
+        <button class="count-btn" onclick="selectCount(5)">5</button>
+        <button class="count-btn" onclick="selectCount(6)">6</button>
+      </div>
+
+      <div id="legend" class="legend"></div>
+
+      <button class="btn" onclick="startGame()">Start 30s Frenzy!</button>
+    </div>
+  </div>
+
+  <!-- Game Over Overlay -->
+  <div id="end-screen" class="overlay hidden">
+    <div class="panel">
+      <h1 id="winner-text">Time's Up!</h1>
+      <div id="podium" class="podium-list"></div>
+      <button class="btn" onclick="showSetup()">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Live HUD -->
+  <div id="hud">
+    <div id="scores-container" style="display:flex; gap:8px;"></div>
+    <div id="timer">30s</div>
+  </div>
+
+  <canvas id="arena"></canvas>
+
+  <script>
+    const PLAYER_COLORS = [
+      { name: 'Gold', hex: '#FFD700' },
+      { name: 'Blue', hex: '#1e90ff' },
+      { name: 'Green', hex: '#2ed573' },
+      { name: 'Purple', hex: '#a55eea' },
+      { name: 'Orange', hex: '#ff7f50' },
+      { name: 'Cyan', hex: '#00d2d3' }
+    ];
+    const DANGER_COLOR = '#ff2e4c'; // Red hazard
+
+    const canvas = document.getElementById('arena');
+    const ctx = canvas.getContext('2d');
+
+    let playerCount = 4;
+    let scores = [];
+    let orbs = [];
+    let popups = [];
+    let running = false;
+    let timeLeft = 30;
+    let timerInterval = null;
+    let spawnTimeout = null;
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    function selectCount(n) {
+      playerCount = n;
+      document.querySelectorAll('.count-btn').forEach(btn => {
+        btn.classList.toggle('active', Number(btn.textContent) === n);
+      });
+      renderLegend();
+    }
+
+    function renderLegend() {
+      const legend = document.getElementById('legend');
+      legend.innerHTML = '';
+      for (let i = 0; i < playerCount; i++) {
+        const c = PLAYER_COLORS[i];
+        const div = document.createElement('div');
+        div.className = 'legend-item';
+        div.style.borderColor = c.hex;
+        div.innerHTML = `<span class="dot" style="background:${c.hex};"></span><span style="color:${c.hex};">P${i + 1}: ${c.name}</span>`;
+        legend.appendChild(div);
+      }
+    }
+
+    function showSetup() {
+      document.getElementById('end-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+      renderLegend();
+    }
+
+    function startGame() {
+      document.getElementById('setup-screen').classList.add('hidden');
+      document.getElementById('end-screen').classList.add('hidden');
+
+      scores = Array(playerCount).fill(0);
+      orbs = [];
+      popups = [];
+      timeLeft = 30;
+      running = true;
+
+      document.getElementById('timer').textContent = `${timeLeft}s`;
+      updateHUD();
+
+      // Initial batch of orbs
+      for (let i = 0; i < playerCount + 3; i++) spawnOrb();
+
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer').textContent = `${timeLeft}s`;
+        if (timeLeft <= 0) endGame();
+      }, 1000);
+
+      scheduleNextSpawn();
+    }
+
+    function scheduleNextSpawn() {
+      if (!running) return;
+      const delay = Math.max(260, 520 - (30 - timeLeft) * 6);
+      spawnTimeout = setTimeout(() => {
+        if (orbs.length < playerCount * 2 + 5) {
+          spawnOrb();
+        }
+        scheduleNextSpawn();
+      }, delay);
+    }
+
+    function spawnOrb() {
+      const r = Math.min(canvas.width, canvas.height) * 0.055;
+      const clampedR = Math.max(28, Math.min(46, r));
+      const padX = clampedR + 20;
+      const padTop = clampedR + 75;
+      const padBottom = clampedR + 20;
+
+      let x, y, tries = 0;
+      do {
+        x = padX + Math.random() * (canvas.width - padX * 2);
+        y = padTop + Math.random() * (canvas.height - padTop - padBottom);
+        tries++;
+      } while (tries < 15 && orbs.some(o => Math.hypot(o.x - x, o.y - y) < o.r + clampedR + 12));
+
+      // ~25% chance to spawn a red hazard orb
+      const isDanger = Math.random() < 0.25;
+      const ownerIndex = isDanger ? -1 : Math.floor(Math.random() * playerCount);
+
+      orbs.push({
+        x,
+        y,
+        r: clampedR,
+        isDanger,
+        ownerIndex,
+        color: isDanger ? DANGER_COLOR : PLAYER_COLORS[ownerIndex].hex,
+        born: performance.now(),
+        life: 1600 + Math.random() * 900
+      });
+    }
+
+    function updateHUD() {
+      const container = document.getElementById('scores-container');
+      container.innerHTML = '';
+      for (let i = 0; i < playerCount; i++) {
+        const c = PLAYER_COLORS[i];
+        const pill = document.createElement('div');
+        pill.className = 'score-pill';
+        pill.style.border = `2px solid ${c.hex}`;
+        pill.style.color = c.hex;
+        pill.textContent = `P${i + 1}: ${scores[i]}`;
+        container.appendChild(pill);
+      }
+    }
+
+    function addPopup(x, y, text, color) {
+      popups.push({ x, y, text, color, born: performance.now() });
+    }
+
+    // Multi-touch & pointer input handler
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!running) return;
+      const rect = canvas.getBoundingClientRect();
+      const tx = e.clientX - rect.left;
+      const ty = e.clientY - rect.top;
+
+      // Check top-most orb hit
+      let hitIndex = -1;
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const o = orbs[i];
+        if (Math.hypot(tx - o.x, ty - o.y) <= o.r + 6) {
+          hitIndex = i;
+          break;
+        }
+      }
+
+      if (hitIndex !== -1) {
+        const hit = orbs[hitIndex];
+        orbs.splice(hitIndex, 1);
+
+        if (hit.isDanger) {
+          // Red orb tapped: deduct 1 point from highest scorer(s)
+          const maxScore = Math.max(...scores);
+          for (let i = 0; i < playerCount; i++) {
+            if (scores[i] === maxScore) scores[i]--;
+          }
+          addPopup(tx, ty, '-1 RED!', DANGER_COLOR);
+        } else {
+          scores[hit.ownerIndex]++;
+          addPopup(tx, ty, '+1', hit.color);
+        }
+        updateHUD();
+      } else {
+        // Missed empty space: leader loses 1 point to punish random screen mashing
+        const maxScore = Math.max(...scores);
+        for (let i = 0; i < playerCount; i++) {
+          if (scores[i] === maxScore) scores[i]--;
+        }
+        addPopup(tx, ty, 'MISS -1', '#888888');
+        updateHUD();
+      }
+    });
+
+    function endGame() {
+      running = false;
+      clearInterval(timerInterval);
+      clearTimeout(spawnTimeout);
+
+      const results = scores.map((score, i) => ({
+        player: `Player ${i + 1} (${PLAYER_COLORS[i].name})`,
+        color: PLAYER_COLORS[i].hex,
+        score
+      })).sort((a, b) => b.score - a.score);
+
+      const topScore = results[0].score;
+      const winners = results.filter(r => r.score === topScore);
+      document.getElementById('winner-text').textContent =
+        winners.length > 1 ? "It's a Tie!" : `${winners[0].player} Wins!`;
+
+      const podium = document.getElementById('podium');
+      podium.innerHTML = '';
+      results.forEach((r, idx) => {
+        const row = document.createElement('div');
+        row.className = 'podium-row';
+        row.style.border = `2px solid ${r.color}`;
+        row.style.color = r.color;
+        row.innerHTML = `<span>#${idx + 1} ${r.player}</span><span>${r.score} pts</span>`;
+        podium.appendChild(row);
+      });
+
+      document.getElementById('end-screen').classList.remove('hidden');
+    }
+
+    function renderLoop(now) {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Update & draw orbs
+      for (let i = orbs.length - 1; i >= 0; i--) {
+        const o = orbs[i];
+        const age = now - o.born;
+        if (age >= o.life) {
+          orbs.splice(i, 1);
+          continue;
+        }
+
+        const progress = age / o.life;
+        const scale = progress < 0.15 ? progress / 0.15 : (progress > 0.85 ? (1 - progress) / 0.15 : 1);
+        const radius = o.r * Math.max(0.1, scale);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(o.x, o.y, radius, 0, Math.PI * 2);
+        ctx.fillStyle = o.color;
+        ctx.shadowColor = o.color;
+        ctx.shadowBlur = 16;
+        ctx.fill();
+
+        if (o.isDanger) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          const s = radius * 0.4;
+          ctx.beginPath();
+          ctx.moveTo(o.x - s, o.y - s);
+          ctx.lineTo(o.x + s, o.y + s);
+          ctx.moveTo(o.x + s, o.y - s);
+          ctx.lineTo(o.x - s, o.y + s);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // Draw floating score popups
+      for (let i = popups.length - 1; i >= 0; i--) {
+        const p = popups[i];
+        const age = now - p.born;
+        if (age > 650) {
+          popups.splice(i, 1);
+          continue;
+        }
+        const alpha = 1 - age / 650;
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.fillStyle = p.color;
+        ctx.font = 'bold 22px Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(p.text, p.x, p.y - (age * 0.06));
+        ctx.restore();
+      }
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    renderLegend();
+    requestAnimationFrame(renderLoop);
+  </script>
+</body>
+</html>
