@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tetris</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    .game-layout {
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      gap: 18px;
+      height: 100%;
+      max-height: 760px;
+      width: 100%;
+      max-width: 960px;
+    }
+
+    /* Side Panels (Stats & Next Piece) */
+    .side-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      width: 210px;
+      flex-shrink: 0;
+    }
+
+    .panel-box {
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 14px 16px;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.8);
+    }
+
+    .panel-label {
+      font-size: 0.9rem;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: #FFD700;
+      margin-bottom: 4px;
+    }
+
+    .panel-value {
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .panel-value.highlight {
+      color: #FFD700;
+    }
+
+    /* Next Piece Canvas */
+    #next-canvas {
+      display: block;
+      margin: 6px auto 0 auto;
+      background-color: #0c0c0c;
+      border-radius: 10px;
+    }
+
+    /* Gamepad Connection Status Pill */
+    .pad-status {
+      background-color: #141414;
+      border: 2px solid #444;
+      border-radius: 14px;
+      padding: 10px 12px;
+      font-size: 0.85rem;
+      color: #aaaaaa;
+      text-align: center;
+      line-height: 1.35;
+    }
+
+    .pad-status.connected {
+      border-color: #FFD700;
+      color: #FFD700;
+      background-color: #241f00;
+      font-weight: bold;
+    }
+
+    /* Center Playfield */
+    .board-frame {
+      height: 100%;
+      aspect-ratio: 1 / 2;
+      background-color: #0c0c0c;
+      border: 4px solid #FFD700;
+      border-radius: 16px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 0 35px rgba(255, 215, 0, 0.2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #tetris-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Overlays (Start, Pause, Game Over) */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 8, 8, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      z-index: 10;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .overlay h1 {
+      font-size: 2.4rem;
+      color: #FFD700;
+      margin-bottom: 10px;
+      letter-spacing: 2px;
+    }
+
+    .overlay p {
+      font-size: 1rem;
+      color: #cccccc;
+      margin-bottom: 22px;
+      line-height: 1.4;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 28px;
+      font-size: 1.2rem;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* Touch Controls for Tablet Mode (when not using Genesis controller) */
+    .touch-pad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .t-btn {
+      background-color: #181818;
+      color: #FFD700;
+      border: 2px solid #FFD700;
+      border-radius: 10px;
+      padding: 12px 4px;
+      font-size: 1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .t-btn:active {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    /* Floating Line Clear Banner */
+    #clear-toast {
+      position: absolute;
+      top: 22%;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #FFD700;
+      color: #080808;
+      font-weight: 900;
+      font-size: 1.2rem;
+      padding: 6px 16px;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 5;
+      white-space: nowrap;
+    }
+
+    #clear-toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-layout">
+    <!-- Left Column: Score, Level, Lines -->
+    <div class="side-col">
+      <div class="panel-box">
+        <div class="panel-label">HIGH SCORE</div>
+        <div id="high-score" class="panel-value">0</div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-label">SCORE</div>
+        <div id="score" class="panel-value highlight">0</div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-label">LEVEL</div>
+        <div id="level" class="panel-value">0</div>
+      </div>
+
+      <div class="panel-box">
+        <div class="panel-label">LINES</div>
+        <div id="lines" class="panel-value">0</div>
+      </div>
+
+      <div id="pad-status" class="pad-status">
+        CONTROLLER: Press any button on your Genesis pad to connect
+      </div>
+    </div>
+
+    <!-- Center 10x20 Tetris Well -->
+    <div class="board-frame">
+      <canvas id="tetris-canvas" width="300" height="600"></canvas>
+      <div id="clear-toast">TETRIS! +1200</div>
+
+      <!-- Start Overlay -->
+      <div id="start-overlay" class="overlay">
+        <h1>TETRIS</h1>
+        <p>
+          <strong>Genesis Pad:</strong> D-Pad to Move/Drop • A/B/C to Rotate • Start to Pause<br><br>
+          <strong>Keyboard:</strong> Arrows + Z/X + Space
+        </p>
+        <button class="big-btn" onclick="startNewGame()">START GAME</button>
+      </div>
+
+      <!-- Pause Overlay -->
+      <div id="pause-overlay" class="overlay hidden">
+        <h1>PAUSED</h1>
+        <p>Press Start or tap below to resume</p>
+        <button class="big-btn" onclick="togglePause()">RESUME</button>
+      </div>
+
+      <!-- Game Over Overlay -->
+      <div id="gameover-overlay" class="overlay hidden">
+        <h1>GAME OVER</h1>
+        <p id="final-stats" style="font-size:1.2rem; color:#ffffff;">Score: 0 • Level: 0</p>
+        <button class="big-btn" onclick="startNewGame()">PLAY AGAIN</button>
+      </div>
+    </div>
+
+    <!-- Right Column: Next Piece & Touchscreen Fallback -->
+    <div class="side-col">
+      <div class="panel-box">
+        <div class="panel-label">NEXT</div>
+        <canvas id="next-canvas" width="120" height="120"></canvas>
+      </div>
+
+      <div class="panel-box" style="font-size:0.82rem; color:#bbbbbb; line-height:1.45; text-align:left;">
+        <div class="panel-label" style="text-align:center; margin-bottom:6px;">SCORING</div>
+        <div>1 Line: <strong style="color:#FFD700;">40 × (Lv+1)</strong></div>
+        <div>2 Lines: <strong style="color:#FFD700;">100 × (Lv+1)</strong></div>
+        <div>3 Lines: <strong style="color:#FFD700;">300 × (Lv+1)</strong></div>
+        <div>4 Lines: <strong style="color:#FFD700;">1200 × (Lv+1)</strong></div>
+      </div>
+
+      <!-- Touchscreen Controls (Handy if controller isn't plugged in) -->
+      <div class="panel-box">
+        <div class="panel-label" style="margin-bottom:8px;">TOUCH PAD</div>
+        <div class="touch-pad">
+          <button class="t-btn" onpointerdown="rotatePiece(-1)">↺</button>
+          <button class="t-btn" onpointerdown="hardDrop()">⤓</button>
+          <button class="t-btn" onpointerdown="rotatePiece(1)">↻</button>
+          <button class="t-btn" onpointerdown="moveHorizontal(-1)">◄</button>
+          <button class="t-btn" onpointerdown="softDrop()">▼</button>
+          <button class="t-btn" onpointerdown="moveHorizontal(1)">►</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const COLS = 10;
+    const ROWS = 20;
+    const BLOCK = 30; // 300x600 internal resolution
+
+    const canvas = document.getElementById('tetris-canvas');
+    const ctx = canvas.getContext('2d');
+    const nextCanvas = document.getElementById('next-canvas');
+    const nextCtx = nextCanvas.getContext('2d');
+
+    // Classic NES Tetris Drop Frames per Gridcell (converted to ms at 60.0988 FPS)
+    const LEVEL_FRAMES = [
+      48, 43, 38, 33, 28, 23, 18, 13, 8, 6,
+      5, 5, 5, 4, 4, 4, 3, 3, 3,
+      2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1
+    ];
+
+    function getDropInterval(lvl) {
+      const idx = Math.min(lvl, LEVEL_FRAMES.length - 1);
+      return Math.round((LEVEL_FRAMES[idx] / 60.0988) * 1000);
+    }
+
+    // Tetromino Shapes & Black/Yellow/White Arcade Styling
+    // style: 'gold' (solid yellow), 'white' (solid white), 'hollow' (black center with thick yellow border)
+    const TETROMINOES = {
+      I: {
+        style: 'gold',
+        matrix: [
+          [0,0,0,0],
+          [1,1,1,1],
+          [0,0,0,0],
+          [0,0,0,0]
+        ]
+      },
+      J: {
+        style: 'white',
+        matrix: [
+          [1,0,0],
+          [1,1,1],
+          [0,0,0]
+        ]
+      },
+      L: {
+        style: 'hollow',
+        matrix: [
+          [0,0,1],
+          [1,1,1],
+          [0,0,0]
+        ]
+      },
+      O: {
+        style: 'gold',
+        matrix: [
+          [1,1],
+          [1,1]
+        ]
+      },
+      S: {
+        style: 'white',
+        matrix: [
+          [0,1,1],
+          [1,1,0],
+          [0,0,0]
+        ]
+      },
+      T: {
+        style: 'hollow',
+        matrix: [
+          [0,1,0],
+          [1,1,1],
+          [0,0,0]
+        ]
+      },
+      Z: {
+        style: 'gold',
+        matrix: [
+          [1,1,0],
+          [0,1,1],
+          [0,0,0]
+        ]
+      }
+    };
+
+    let grid = [];
+    let bag = [];
+    let current = null;
+    let nextType = null;
+
+    let score = 0;
+    let highScore = parseInt(localStorage.getItem('family_tetris_hi') || '0', 10);
+    let lines = 0;
+    let level = 0;
+
+    let isRunning = false;
+    let isPaused = false;
+    let lastTime = 0;
+    let dropCounter = 0;
+    let toastTimeout = null;
+
+    document.getElementById('high-score').textContent = highScore;
+
+    function createGrid() {
+      return Array.from({ length: ROWS }, () => Array(COLS).fill(null));
+    }
+
+    // Standard 7-Bag Randomizer so you never get unfair droughts
+    function drawFromBag() {
+      if (bag.length === 0) {
+        bag = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+        for (let i = bag.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [bag[i], bag[j]] = [bag[j], bag[i]];
+        }
+      }
+      return bag.pop();
+    }
+
+    function spawnPiece() {
+      const type = nextType || drawFromBag();
+      nextType = drawFromBag();
+
+      const template = TETROMINOES[type];
+      const matrix = template.matrix.map(row => [...row]);
+      current = {
+        type,
+        style: template.style,
+        matrix,
+        x: Math.floor((COLS - matrix[0].length) / 2),
+        y: type === 'I' ? -1 : 0
+      };
+
+      drawNextPreview();
+
+      if (collides(grid, current)) {
+        triggerGameOver();
+      }
+    }
+
+    function collides(board, piece) {
+      const m = piece.matrix;
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (!m[r][c]) continue;
+          const nx = piece.x + c;
+          const ny = piece.y + r;
+          if (nx < 0 || nx >= COLS || ny >= ROWS) return true;
+          if (ny >= 0 && board[ny][nx] !== null) return true;
+        }
+      }
+      return false;
+    }
+
+    function mergePiece() {
+      const m = current.matrix;
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (m[r][c]) {
+            const ny = current.y + r;
+            const nx = current.x + c;
+            if (ny >= 0) {
+              grid[ny][nx] = current.style;
+            }
+          }
+        }
+      }
+    }
+
+    function sweepLines() {
+      let cleared = 0;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (grid[r].every(cell => cell !== null)) {
+          grid.splice(r, 1);
+          grid.unshift(Array(COLS).fill(null));
+          cleared++;
+          r++; // recheck same row index
+        }
+      }
+
+      if (cleared > 0) {
+        // Exact Classic NES Tetris Line Scoring: 40, 100, 300, 1200 * (level + 1)
+        const basePoints = [0, 40, 100, 300, 1200][cleared];
+        const gained = basePoints * (level + 1);
+        score += gained;
+        lines += cleared;
+        level = Math.floor(lines / 10);
+
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('family_tetris_hi', String(highScore));
+        }
+
+        const names = ["", "SINGLE!", "DOUBLE!", "TRIPLE!", "TETRIS!"];
+        showToast(`${names[cleared]} +${gained}`);
+        updateStatsUI();
+      }
+    }
+
+    function showToast(text) {
+      const el = document.getElementById('clear-toast');
+      el.textContent = text;
+      el.classList.add('show');
+      clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => el.classList.remove('show'), 1100);
+    }
+
+    function updateStatsUI() {
+      document.getElementById('score').textContent = score;
+      document.getElementById('high-score').textContent = highScore;
+      document.getElementById('level').textContent = level;
+      document.getElementById('lines').textContent = lines;
+    }
+
+    function moveHorizontal(dir) {
+      if (!isRunning || isPaused || !current) return;
+      current.x += dir;
+      if (collides(grid, current)) {
+        current.x -= dir;
+      }
+    }
+
+    function softDrop() {
+      if (!isRunning || isPaused || !current) return;
+      current.y++;
+      if (collides(grid, current)) {
+        current.y--;
+        lockAndAdvance();
+      } else {
+        score += 1; // Classic 1 pt per soft-dropped row
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('family_tetris_hi', String(highScore));
+        }
+        updateStatsUI();
+      }
+      dropCounter = 0;
+    }
+
+    function hardDrop() {
+      if (!isRunning || isPaused || !current) return;
+      let dropped = 0;
+      while (!collides(grid, current)) {
+        current.y++;
+        dropped++;
+      }
+      current.y--;
+      if (dropped > 1) {
+        score += (dropped - 1) * 2;
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem('family_tetris_hi', String(highScore));
+        }
+        updateStatsUI();
+      }
+      lockAndAdvance();
+      dropCounter = 0;
+    }
+
+    function rotateMatrix(matrix, dir) {
+      const N = matrix.length;
+      const res = Array.from({ length: N }, () => Array(N).fill(0));
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          if (dir > 0) res[c][N - 1 - r] = matrix[r][c];
+          else res[N - 1 - c][r] = matrix[r][c];
+        }
+      }
+      return res;
+    }
+
+    function rotatePiece(dir) {
+      if (!isRunning || isPaused || !current || current.type === 'O') return;
+      const oldMatrix = current.matrix;
+      const oldX = current.x;
+      current.matrix = rotateMatrix(oldMatrix, dir);
+
+      // Standard wall-kick offsets so rotations near edges feel responsive
+      const kicks = [0, -1, 1, -2, 2];
+      for (let offset of kicks) {
+        current.x = oldX + offset;
+        if (!collides(grid, current)) return;
+      }
+
+      // Revert if all kicks blocked
+      current.matrix = oldMatrix;
+      current.x = oldX;
+    }
+
+    function lockAndAdvance() {
+      mergePiece();
+      sweepLines();
+      spawnPiece();
+    }
+
+    function getGhostY() {
+      const ghost = { ...current, y: current.y };
+      while (!collides(grid, ghost)) {
+        ghost.y++;
+      }
+      return ghost.y - 1;
+    }
+
+    function drawBlock(targetCtx, x, y, size, style, isGhost = false) {
+      const px = x * size;
+      const py = y * size;
+      const pad = 1.5;
+
+      if (isGhost) {
+        targetCtx.strokeStyle = 'rgba(255, 215, 0, 0.35)';
+        targetCtx.lineWidth = 2;
+        targetCtx.strokeRect(px + 3, py + 3, size - 6, size - 6);
+        return;
+      }
+
+      if (style === 'gold') {
+        targetCtx.fillStyle = '#FFD700';
+        targetCtx.fillRect(px + pad, py + pad, size - pad * 2, size - pad * 2);
+        // Inner bevel highlight
+        targetCtx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+        targetCtx.fillRect(px + pad, py + pad, size - pad * 2, 4);
+      } else if (style === 'white') {
+        targetCtx.fillStyle = '#FFFFFF';
+        targetCtx.fillRect(px + pad, py + pad, size - pad * 2, size - pad * 2);
+        targetCtx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+        targetCtx.fillRect(px + pad, py + size - pad - 4, size - pad * 2, 4);
+      } else if (style === 'hollow') {
+        targetCtx.fillStyle = '#121212';
+        targetCtx.fillRect(px + pad, py + pad, size - pad * 2, size - pad * 2);
+        targetCtx.strokeStyle = '#FFD700';
+        targetCtx.lineWidth = 3.5;
+        targetCtx.strokeRect(px + 3.5, py + 3.5, size - 7, size - 7);
+        targetCtx.fillStyle = '#FFD700';
+        targetCtx.fillRect(px + size * 0.38, py + size * 0.38, size * 0.24, size * 0.24);
+      }
+    }
+
+    function drawNextPreview() {
+      nextCtx.clearRect(0, 0, nextCanvas.width, nextCanvas.height);
+      if (!nextType) return;
+
+      const template = TETROMINOES[nextType];
+      const m = template.matrix;
+      const size = 24;
+      const offsetX = (nextCanvas.width - m[0].length * size) / 2;
+      const offsetY = (nextCanvas.height - m.length * size) / 2;
+
+      nextCtx.save();
+      nextCtx.translate(offsetX, offsetY);
+      for (let r = 0; r < m.length; r++) {
+        for (let c = 0; c < m[r].length; c++) {
+          if (m[r][c]) {
+            drawBlock(nextCtx, c, r, size, template.style);
+          }
+        }
+      }
+      nextCtx.restore();
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // Subtle background grid lines
+      ctx.strokeStyle = 'rgba(255, 215, 0, 0.07)';
+      ctx.lineWidth = 1;
+      for (let c = 1; c < COLS; c++) {
+        ctx.beginPath();
+        ctx.moveTo(c * BLOCK, 0);
+        ctx.lineTo(c * BLOCK, canvas.height);
+        ctx.stroke();
+      }
+      for (let r = 1; r < ROWS; r++) {
+        ctx.beginPath();
+        ctx.moveTo(0, r * BLOCK);
+        ctx.lineTo(canvas.width, r * BLOCK);
+        ctx.stroke();
+      }
+
+      // Locked blocks
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (grid[r][c]) {
+            drawBlock(ctx, c, r, BLOCK, grid[r][c]);
+          }
+        }
+      }
+
+      // Ghost piece & active falling piece
+      if (current && isRunning) {
+        const ghostY = getGhostY();
+        const m = current.matrix;
+
+        for (let r = 0; r < m.length; r++) {
+          for (let c = 0; c < m[r].length; c++) {
+            if (m[r][c]) {
+              if (ghostY + r >= 0) {
+                drawBlock(ctx, current.x + c, ghostY + r, BLOCK, current.style, true);
+              }
+              if (current.y + r >= 0) {
+                drawBlock(ctx, current.x + c, current.y + r, BLOCK, current.style, false);
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function startNewGame() {
+      grid = createGrid();
+      bag = [];
+      score = 0;
+      lines = 0;
+      level = 0;
+      nextType = null;
+      isRunning = true;
+      isPaused = false;
+      dropCounter = 0;
+
+      updateStatsUI();
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('pause-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+
+      spawnPiece();
+      lastTime = performance.now();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function togglePause() {
+      if (!isRunning) return;
+      isPaused = !isPaused;
+      document.getElementById('pause-overlay').classList.toggle('hidden', !isPaused);
+      if (!isPaused) {
+        lastTime = performance.now();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function triggerGameOver() {
+      isRunning = false;
+      document.getElementById('final-stats').textContent = `Score: ${score}  •  Level: ${level}  •  Lines: ${lines}`;
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    // Keyboard Support
+    window.addEventListener('keydown', (e) => {
+      if (!isRunning && (e.key === 'Enter' || e.key === ' ')) {
+        startNewGame();
+        return;
+      }
+      if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
+        togglePause();
+        return;
+      }
+      if (!isRunning || isPaused) return;
+
+      if (e.key === 'ArrowLeft') { e.preventDefault(); moveHorizontal(-1); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); moveHorizontal(1); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); softDrop(); }
+      else if (e.key === 'ArrowUp' || e.key === 'x' || e.key === 'X') { e.preventDefault(); rotatePiece(1); }
+      else if (e.key === 'z' || e.key === 'Z' || e.key === 'Control') { e.preventDefault(); rotatePiece(-1); }
+      else if (e.key === ' ') { e.preventDefault(); hardDrop(); }
+    });
+
+    // =========================================================
+    // SEGA GENESIS CONTROLLER (WEB GAMEPAD API + NES DAS TIMING)
+    // =========================================================
+    let prevButtons = [];
+    let dasDir = 0;       // -1 left, +1 right, 0 neutral
+    let dasTimer = 0;     // Initial delay (~260ms) before auto-repeat
+    let arrTimer = 0;     // Auto-repeat rate (~80ms)
+    let softDropTimer = 0;
+
+    window.addEventListener('gamepadconnected', (e) => {
+      const statusEl = document.getElementById('pad-status');
+      statusEl.classList.add('connected');
+      statusEl.textContent = `GENESIS PAD READY: ${e.gamepad.id.slice(0, 26)}`;
+    });
+
+    window.addEventListener('gamepaddisconnected', () => {
+      const statusEl = document.getElementById('pad-status');
+      statusEl.classList.remove('connected');
+      statusEl.textContent = 'CONTROLLER: Disconnected';
+    });
+
+    function pollGamepad(dt) {
+      const gamepads = navigator.getGamepads ? navigator.getGamepads() : [];
+      let gp = null;
+      for (let p of gamepads) {
+        if (p && p.connected) { gp = p; break; }
+      }
+      if (!gp) return;
+
+      // Ensure status badge updates even if already plugged in before page opened
+      const statusEl = document.getElementById('pad-status');
+      if (!statusEl.classList.contains('connected')) {
+        statusEl.classList.add('connected');
+        statusEl.textContent = 'GENESIS PAD CONNECTED!';
+      }
+
+      const btns = gp.buttons.map(b => b.pressed);
+      const justPressed = (idx) => btns[idx] && !prevButtons[idx];
+
+      // Start button (usually index 9, sometimes 8 or 7 on USB Genesis adapters)
+      if (justPressed(9) || justPressed(8)) {
+        if (!isRunning) {
+          startNewGame();
+          prevButtons = btns;
+          return;
+        } else {
+          togglePause();
+        }
+      }
+
+      if (!isRunning || isPaused) {
+        prevButtons = btns;
+        return;
+      }
+
+      // D-Pad + Analog Axis fallback (many USB Genesis adapters map D-pad to axes 0 & 1!)
+      const axisX = gp.axes[0] || 0;
+      const axisY = gp.axes[1] || 0;
+
+      const leftHeld = btns[14] || axisX < -0.5;
+      const rightHeld = btns[15] || axisX > 0.5;
+      const downHeld = btns[13] || axisY > 0.5;
+      const upHeld = btns[12] || axisY < -0.5;
+
+      // Track previous D-pad states for edge triggers
+      const prevUp = prevButtons._up || false;
+      if (upHeld && !prevUp) {
+        hardDrop();
+      }
+
+      // Horizontal DAS (Delayed Auto Shift) like real console Tetris
+      let moveDir = 0;
+      if (leftHeld && !rightHeld) moveDir = -1;
+      else if (rightHeld && !leftHeld) moveDir = 1;
+
+      if (moveDir !== 0) {
+        if (moveDir !== dasDir) {
+          dasDir = moveDir;
+          dasTimer = 0;
+          arrTimer = 0;
+          moveHorizontal(moveDir);
+        } else {
+          dasTimer += dt;
+          if (dasTimer >= 240) {
+            arrTimer += dt;
+            if (arrTimer >= 75) {
+              arrTimer = 0;
+              moveHorizontal(moveDir);
+            }
+          }
+        }
+      } else {
+        dasDir = 0;
+        dasTimer = 0;
+        arrTimer = 0;
+      }
+
+      // Continuous Soft Drop when holding Down
+      if (downHeld) {
+        softDropTimer += dt;
+        if (softDropTimer >= 55) {
+          softDropTimer = 0;
+          softDrop();
+        }
+      } else {
+        softDropTimer = 55;
+      }
+
+      // Face Buttons (Genesis A, B, C map across indices 0, 1, 2, 3 depending on adapter)
+      if (justPressed(1) || justPressed(2) || justPressed(5)) {
+        rotatePiece(1);  // B / C = Clockwise
+      }
+      if (justPressed(0) || justPressed(3) || justPressed(4)) {
+        rotatePiece(-1); // A = Counter-Clockwise
+      }
+
+      btns._up = upHeld;
+      prevButtons = btns;
+    }
+
+    function gameLoop(now) {
+      const dt = now - lastTime;
+      lastTime = now;
+
+      pollGamepad(dt);
+
+      if (isRunning && !isPaused) {
+        dropCounter += dt;
+        const interval = getDropInterval(level);
+        if (dropCounter >= interval) {
+          current.y++;
+          if (collides(grid, current)) {
+            current.y--;
+            lockAndAdvance();
+          }
+          dropCounter = 0;
+        }
+      }
+
+      draw();
+      if (isRunning) {
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    draw();
+  </script>
+</body>
+</html>
