@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Wavelength</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px 22px;
+      gap: 10px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top Scoreboard */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .team-card {
+      background-color: #141414;
+      border: 3px solid #333;
+      border-radius: 16px;
+      padding: 8px 22px;
+      text-align: center;
+      min-width: 155px;
+      transition: all 0.2s ease;
+    }
+
+    .team-card.yellow.active {
+      border-color: #FFD700;
+      background-color: #241f00;
+      box-shadow: 0 0 18px rgba(255, 215, 0, 0.35);
+    }
+
+    .team-card.white.active {
+      border-color: #FFFFFF;
+      background-color: #222222;
+      box-shadow: 0 0 18px rgba(255, 255, 255, 0.3);
+    }
+
+    .team-title { font-size: 0.95rem; font-weight: bold; }
+    .yellow .team-title { color: #FFD700; }
+    .white .team-title { color: #FFFFFF; }
+
+    .team-pts { font-size: 2rem; font-weight: 900; }
+
+    .phase-banner {
+      text-align: center;
+      flex: 1;
+    }
+
+    .phase-banner h1 {
+      font-size: 1.7rem;
+      color: #FFD700;
+      letter-spacing: 1px;
+    }
+
+    .phase-banner p {
+      font-size: 1.05rem;
+      color: #cccccc;
+      margin-top: 2px;
+    }
+
+    /* Spectrum Arena */
+    .spectrum-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    /* Left & Right Concept Labels */
+    .concepts-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: stretch;
+      gap: 16px;
+    }
+
+    .concept-box {
+      flex: 1;
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 20px;
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .concept-box.right {
+      border-color: #FFFFFF;
+    }
+
+    .concept-dir {
+      font-size: 0.85rem;
+      font-weight: bold;
+      letter-spacing: 1.5px;
+      color: #888;
+      margin-bottom: 6px;
+    }
+
+    .concept-word {
+      font-size: clamp(1.3rem, 2.6vw, 2rem);
+      font-weight: 900;
+      color: #FFD700;
+      text-transform: uppercase;
+    }
+
+    .concept-box.right .concept-word {
+      color: #FFFFFF;
+    }
+
+    /* Interactive Spectrum Bar */
+    .track-wrapper {
+      width: 100%;
+      padding: 24px 0;
+      position: relative;
+      touch-action: none;
+      cursor: pointer;
+    }
+
+    .track-bar {
+      width: 100%;
+      height: 68px;
+      background-color: #161616;
+      border: 4px solid #FFD700;
+      border-radius: 34px;
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Target Scoring Zones (Hidden during guessing) */
+    .target-zone {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.25s ease;
+    }
+
+    .target-zone.hidden-zone {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .band-2 {
+      position: absolute;
+      height: 100%;
+      background-color: rgba(255, 255, 255, 0.18);
+      border-left: 2px dashed rgba(255,255,255,0.4);
+      border-right: 2px dashed rgba(255,255,255,0.4);
+    }
+
+    .band-3 {
+      position: absolute;
+      height: 100%;
+      background-color: rgba(255, 215, 0, 0.35);
+    }
+
+    .band-4 {
+      position: absolute;
+      height: 100%;
+      background-color: #FFD700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #080808;
+      font-weight: 900;
+      font-size: 1rem;
+    }
+
+    /* Curtain Cover when Target is Hidden */
+    .curtain-pattern {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        #121212,
+        #121212 14px,
+        #1b1908 14px,
+        #1b1908 28px
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: rgba(255, 215, 0, 0.45);
+      font-weight: bold;
+      letter-spacing: 2px;
+      font-size: 1.1rem;
+    }
+
+    /* Draggable Guessing Needle */
+    .needle {
+      position: absolute;
+      top: 8px;
+      bottom: 8px;
+      width: 10px;
+      background-color: #FF4D4D;
+      border: 2px solid #FFFFFF;
+      border-radius: 6px;
+      transform: translateX(-50%);
+      z-index: 10;
+      pointer-events: none;
+      box-shadow: 0 0 16px rgba(255, 77, 77, 0.9);
+    }
+
+    .needle-knob {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background-color: #FF4D4D;
+      border: 4px solid #FFFFFF;
+    }
+
+    /* Bottom Action Bar */
+    .bottom-bar {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      min-height: 64px;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 34px;
+      font-size: 1.3rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 215, 0, 0.25);
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    .secondary-btn {
+      background-color: #161616;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 14px 26px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .result-callout {
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #FFD700;
+      margin-right: 12px;
+    }
+
+    /* Victory Overlay */
+    #win-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      z-index: 30;
+      padding: 24px;
+    }
+
+    #win-overlay h1 {
+      font-size: 3.4rem;
+      color: #FFD700;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Scoreboard -->
+  <div class="top-bar">
+    <div id="card-yellow" class="team-card yellow active">
+      <div class="team-title">TEAM YELLOW</div>
+      <div id="score-yellow" class="team-pts">0</div>
+    </div>
+
+    <div class="phase-banner">
+      <h1 id="phase-title">CLUE-GIVER: PEEK TARGET</h1>
+      <p id="phase-sub">Only the Clue-Giver should look while peeking!</p>
+    </div>
+
+    <div id="card-white" class="team-card white">
+      <div class="team-title">TEAM WHITE</div>
+      <div id="score-white" class="team-pts">0</div>
+    </div>
+  </div>
+
+  <!-- Main Spectrum Stage -->
+  <div class="spectrum-stage">
+    <div class="concepts-row">
+      <div class="concept-box left">
+        <div class="concept-dir">◄ LEFT EXTREME</div>
+        <div id="left-word" class="concept-word">COLD</div>
+      </div>
+      <div class="concept-box right">
+        <div class="concept-dir">RIGHT EXTREME ►</div>
+        <div id="right-word" class="concept-word">HOT</div>
+      </div>
+    </div>
+
+    <div id="track-wrapper" class="track-wrapper">
+      <div id="track-bar" class="track-bar">
+        <div id="curtain" class="curtain-pattern">TARGET HIDDEN</div>
+
+        <!-- Scoring Bands (24% total width: 6% bullseye, 14% 3-pt, 24% 2-pt) -->
+        <div id="target-zone" class="target-zone hidden-zone" style="left: 50%; width: 24%;">
+          <div class="band-2" style="width: 100%;"></div>
+          <div class="band-3" style="width: 58%;"></div>
+          <div class="band-4" style="width: 25%;">4</div>
+        </div>
+      </div>
+
+      <div id="needle" class="needle hidden" style="left: 50%;">
+        <div class="needle-knob"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Phase Controls -->
+  <div class="bottom-bar">
+    <!-- Phase 1: Clue-Giver Peek -->
+    <button id="btn-peek" class="secondary-btn" onclick="togglePeek()">Hold / Tap to Peek Target</button>
+    <button id="btn-start-guess" class="big-btn hidden" onclick="startGuessing()">Hide Target &amp; Give Clue</button>
+
+    <!-- Phase 2: Team Guessing -->
+    <button id="btn-lock" class="big-btn hidden" onclick="revealResult()">Lock In &amp; Reveal!</button>
+
+    <!-- Phase 3: Reveal & Next Round -->
+    <span id="round-result" class="result-callout hidden">+4 BULLSEYE!</span>
+    <button id="btn-next" class="big-btn hidden" onclick="nextRound()">Next Round</button>
+  </div>
+
+  <!-- Victory Screen -->
+  <div id="win-overlay" class="hidden">
+    <h1 id="win-title">TEAM YELLOW WINS!</h1>
+    <p style="font-size:1.4rem; color:#cccccc; margin-bottom:28px;">First team to reach 10 points!</p>
+    <button class="big-btn" onclick="resetMatch()">Play Again</button>
+  </div>
+
+  <script>
+    const SPECTRUMS = [
+      ["Cold", "Hot"],
+      ["Underrated", "Overrated"],
+      ["Bad Movie", "Great Movie"],
+      ["Harmless", "Dangerous"],
+      ["Cheap", "Expensive"],
+      ["Boring", "Exciting"],
+      ["Easy to Do", "Impossible to Do"],
+      ["Worst Snack", "Best Snack"],
+      ["Quiet", "Loud"],
+      ["Old-Fashioned", "Futuristic"],
+      ["Useless Superpower", "Overpowered Superpower"],
+      ["Smells Bad", "Smells Amazing"],
+      ["Soft", "Hard"],
+      ["Normal Pet", "Weird Pet"],
+      ["Sad Song", "Happy Song"],
+      ["Terrible Gift", "Best Gift Ever"],
+      ["Slow", "Fast"],
+      ["Messy", "Clean"],
+      ["Hero", "Villain"],
+      ["Healthy Food", "Junk Food"],
+      ["Tiny", "Giant"],
+      ["Forgotten", "Famous"],
+      ["Relaxing", "Stressful"],
+      ["Fantasy", "Sci-Fi"]
+    ];
+
+    const WIN_SCORE = 10;
+    let usedIndexes = [];
+    let activeTeam = "yellow"; // "yellow" or "white"
+    let scores = { yellow: 0, white: 0 };
+
+    let targetPercent = 50; // 14% to 86% so bands fit cleanly inside bar
+    let guessPercent = 50;
+    let phase = "peek"; // "peek" | "guess" | "reveal"
+    let isPeeking = false;
+    let dragging = false;
+
+    const trackWrapper = document.getElementById('track-wrapper');
+    const trackBar = document.getElementById('track-bar');
+    const targetZone = document.getElementById('target-zone');
+    const curtain = document.getElementById('curtain');
+    const needle = document.getElementById('needle');
+
+    function pickSpectrum() {
+      if (usedIndexes.length === SPECTRUMS.length) usedIndexes = [];
+      let idx;
+      do {
+        idx = Math.floor(Math.random() * SPECTRUMS.length);
+      } while (usedIndexes.includes(idx));
+      usedIndexes.push(idx);
+      return SPECTRUMS[idx];
+    }
+
+    function nextRound() {
+      const [leftWord, rightWord] = pickSpectrum();
+      document.getElementById('left-word').textContent = leftWord;
+      document.getElementById('right-word').textContent = rightWord;
+
+      // Random target between 14% and 86%
+      targetPercent = Math.floor(Math.random() * 73) + 14;
+      targetZone.style.left = `${targetPercent}%`;
+
+      guessPercent = 50;
+      needle.style.left = '50%';
+
+      phase = "peek";
+      isPeeking = false;
+
+      targetZone.classList.add('hidden-zone');
+      curtain.classList.remove('hidden');
+      needle.classList.add('hidden');
+
+      const teamName = activeTeam === "yellow" ? "TEAM YELLOW" : "TEAM WHITE";
+      document.getElementById('phase-title').textContent = `${teamName} CLUE-GIVER`;
+      document.getElementById('phase-sub').textContent = "Make sure your team looks away while you peek at the target!";
+
+      document.getElementById('card-yellow').classList.toggle('active', activeTeam === 'yellow');
+      document.getElementById('card-white').classList.toggle('active', activeTeam === 'white');
+
+      document.getElementById('btn-peek').textContent = "Tap to Peek Target";
+      document.getElementById('btn-peek').classList.remove('hidden');
+      document.getElementById('btn-start-guess').classList.add('hidden');
+      document.getElementById('btn-lock').classList.add('hidden');
+      document.getElementById('round-result').classList.add('hidden');
+      document.getElementById('btn-next').classList.add('hidden');
+    }
+
+    function togglePeek() {
+      if (phase !== "peek") return;
+      isPeeking = !isPeeking;
+
+      if (isPeeking) {
+        targetZone.classList.remove('hidden-zone');
+        curtain.classList.add('hidden');
+        document.getElementById('btn-peek').textContent = "Hide Target";
+        document.getElementById('btn-start-guess').classList.remove('hidden');
+      } else {
+        targetZone.classList.add('hidden-zone');
+        curtain.classList.remove('hidden');
+        document.getElementById('btn-peek').textContent = "Tap to Peek Target";
+      }
+    }
+
+    function startGuessing() {
+      phase = "guess";
+      isPeeking = false;
+
+      targetZone.classList.add('hidden-zone');
+      curtain.classList.remove('hidden');
+      needle.classList.remove('hidden');
+
+      const teamName = activeTeam === "yellow" ? "TEAM YELLOW" : "TEAM WHITE";
+      document.getElementById('phase-title').textContent = `${teamName}: DRAG THE DIAL!`;
+      document.getElementById('phase-sub').textContent = "Discuss the clue and slide the red dial where you think the target is.";
+
+      document.getElementById('btn-peek').classList.add('hidden');
+      document.getElementById('btn-start-guess').classList.add('hidden');
+      document.getElementById('btn-lock').classList.remove('hidden');
+    }
+
+    function updateNeedleFromEvent(e) {
+      if (phase !== "guess") return;
+      const rect = trackBar.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      let pct = ((clientX - rect.left) / rect.width) * 100;
+      pct = Math.max(2, Math.min(98, pct));
+      guessPercent = pct;
+      needle.style.left = `${pct}%`;
+    }
+
+    trackWrapper.addEventListener('pointerdown', (e) => {
+      if (phase !== "guess") return;
+      e.preventDefault();
+      dragging = true;
+      updateNeedleFromEvent(e);
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging || phase !== "guess") return;
+      updateNeedleFromEvent(e);
+    });
+
+    window.addEventListener('pointerup', () => {
+      dragging = false;
+    });
+
+    function revealResult() {
+      phase = "reveal";
+      curtain.classList.add('hidden');
+      targetZone.classList.remove('hidden-zone');
+
+      // Total target zone width is 24% (±12% from center):
+      // ±3% = 4 pts (Bullseye), ±7% = 3 pts, ±12% = 2 pts
+      const diff = Math.abs(guessPercent - targetPercent);
+      let pts = 0;
+      let label = "0 POINTS — MISSED!";
+
+      if (diff <= 3.2) {
+        pts = 4;
+        label = "+4 BULLSEYE!";
+      } else if (diff <= 7.2) {
+        pts = 3;
+        label = "+3 CLOSE!";
+      } else if (diff <= 12.2) {
+        pts = 2;
+        label = "+2 ON TARGET!";
+      }
+
+      scores[activeTeam] += pts;
+      document.getElementById('score-yellow').textContent = scores.yellow;
+      document.getElementById('score-white').textContent = scores.white;
+
+      document.getElementById('phase-title').textContent = label;
+      document.getElementById('phase-sub').textContent = `Target was at ${Math.round(targetPercent)}% — Your guess was at ${Math.round(guessPercent)}%`;
+
+      document.getElementById('btn-lock').classList.add('hidden');
+      const resEl = document.getElementById('round-result');
+      resEl.textContent = label;
+      resEl.classList.remove('hidden');
+
+      if (scores[activeTeam] >= WIN_SCORE) {
+        setTimeout(() => {
+          document.getElementById('win-title').textContent =
+            activeTeam === 'yellow' ? 'TEAM YELLOW WINS!' : 'TEAM WHITE WINS!';
+          document.getElementById('win-overlay').classList.remove('hidden');
+        }, 1400);
+      } else {
+        document.getElementById('btn-next').classList.remove('hidden');
+        activeTeam = activeTeam === "yellow" ? "white" : "yellow";
+      }
+    }
+
+    function resetMatch() {
+      scores = { yellow: 0, white: 0 };
+      activeTeam = "yellow";
+      document.getElementById('score-yellow').textContent = '0';
+      document.getElementById('score-white').textContent = '0';
+      document.getElementById('win-overlay').classList.add('hidden');
+      nextRound();
+    }
+
+    nextRound();
+  </script>
+</body>
+</html>
