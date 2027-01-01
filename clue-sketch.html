@@ -49,7 +49,7 @@
     .subtitle {
       color: #cccccc;
       font-size: 1.15rem;
-      max-width: 650px;
+      max-width: 660px;
       line-height: 1.5;
     }
 
@@ -95,19 +95,19 @@
 
     /* Top Control Bar during Game */
     #top-bar {
-      height: 64px;
+      height: 60px;
       background: #141414;
       border-bottom: 3px solid #FFD700;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 0 20px;
-      gap: 12px;
+      padding: 0 18px;
+      gap: 10px;
       z-index: 10;
     }
 
     #phase-banner {
-      font-size: 1.3rem;
+      font-size: 1.2rem;
       font-weight: bold;
       color: #FFD700;
     }
@@ -116,8 +116,8 @@
       background: #292200;
       border: 2px solid #FFD700;
       border-radius: 12px;
-      padding: 6px 20px;
-      font-size: 1.45rem;
+      padding: 5px 18px;
+      font-size: 1.35rem;
       font-weight: 900;
       color: #FFD700;
       letter-spacing: 1px;
@@ -128,8 +128,8 @@
       color: #080808;
       border: none;
       border-radius: 12px;
-      padding: 10px 20px;
-      font-size: 1.05rem;
+      padding: 9px 18px;
+      font-size: 1rem;
       font-weight: bold;
       cursor: pointer;
     }
@@ -138,20 +138,30 @@
       transform: scale(0.95);
     }
 
-    /* Multi-Player Split Drawing Grid */
+    /* Multi-Player Tabletop Split Grid */
     #boards-grid {
       flex: 1;
       display: grid;
       gap: 10px;
       padding: 10px;
       width: 100%;
-      height: calc(100vh - 64px);
+      height: calc(100vh - 60px);
     }
 
     .grid-2 { grid-template-columns: repeat(2, 1fr); grid-template-rows: 1fr; }
-    .grid-3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: 1fr; }
+    .grid-3 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
     .grid-4 { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr); }
     .grid-5, .grid-6 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(2, 1fr); }
+
+    /* Outer Slot holds grid space; Inner Rotator turns content toward the player's seat */
+    .zone-slot {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
 
     .player-zone {
       background: #111111;
@@ -161,6 +171,8 @@
       display: flex;
       flex-direction: column;
       overflow: hidden;
+      width: 100%;
+      height: 100%;
     }
 
     .zone-header {
@@ -171,8 +183,9 @@
       background: #181818;
       border-bottom: 2px solid #2a2a2a;
       font-weight: bold;
-      font-size: 1rem;
+      font-size: 0.95rem;
       z-index: 4;
+      flex-shrink: 0;
     }
 
     .zone-tools {
@@ -208,33 +221,33 @@
     /* Private Clue Cover Overlay inside each player's box */
     .clue-overlay {
       position: absolute;
-      inset: 38px 0 0 0;
+      inset: 36px 0 0 0;
       background: rgba(12, 12, 12, 0.96);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 14px;
+      padding: 12px;
       text-align: center;
       z-index: 6;
-      gap: 10px;
+      gap: 8px;
     }
 
     .clue-pills {
       display: flex;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px;
-      margin: 4px 0;
+      gap: 6px;
+      margin: 2px 0;
     }
 
     .clue-pill {
       background: #241e00;
       border: 2px solid #FFD700;
       color: #FFD700;
-      padding: 6px 14px;
+      padding: 5px 12px;
       border-radius: 20px;
-      font-size: 1.1rem;
+      font-size: 1rem;
       font-weight: bold;
     }
 
@@ -244,7 +257,7 @@
       bottom: 8px;
       left: 8px;
       right: 8px;
-      background: rgba(15, 15, 15, 0.92);
+      background: rgba(15, 15, 15, 0.94);
       border: 2px solid #444;
       border-radius: 12px;
       padding: 6px 10px;
@@ -256,7 +269,7 @@
     }
 
     .revealed-clues-text {
-      font-size: 0.85rem;
+      font-size: 0.82rem;
       color: #ccc;
       text-align: left;
     }
@@ -267,7 +280,7 @@
       border: 2px solid #2ed573;
       border-radius: 10px;
       padding: 6px 12px;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: bold;
       cursor: pointer;
       white-space: nowrap;
@@ -286,9 +299,8 @@
   <div id="setup-screen">
     <h1>🎨 CLUE SKETCH</h1>
     <p class="subtitle">
-      There is one hidden <strong>Master Word</strong>.<br>
-      Everyone gets <strong>3 unique, subtle hint words</strong>—no two players get the same hints!<br>
-      Peek at your clues, then everyone draws what they think the Master Word is at the same time!
+      Place the laptop flat on the table! Every player gets <strong>3 unique, subtle hint words</strong> facing their seat.<br>
+      Peek at your clues, then everyone draws what they think the hidden <strong>Master Word</strong> is at the same time!
     </p>
 
     <div class="count-row">
@@ -299,7 +311,7 @@
       <button class="count-btn" onclick="selectCount(6, this)">6 Players</button>
     </div>
 
-    <button class="btn-primary" onclick="startRound()">Start Round</button>
+    <button class="btn-primary" onclick="startRound()">Start Tabletop Round</button>
   </div>
 
   <!-- 2. ACTIVE GAMEPLAY SCREEN -->
@@ -317,7 +329,6 @@
   </div>
 
   <script>
-    // Each Master Word has 18 subtle, indirect hint words (3 unique hints per player for up to 6 players)
     const PUZZLES = [
       {
         master: 'CAMPFIRE',
@@ -460,11 +471,29 @@
     let playerClues = [];
     let currentPuzzle = null;
     let usedPuzzleIndices = [];
-    let phase = 'peek'; // 'peek' -> 'draw' -> 'reveal'
+    let phase = 'peek';
     let timeLeft = 45;
     let timerInterval = null;
     let canvases = [];
-    let activeStrokes = new Map(); // Supports simultaneous multi-touch across all boxes
+    let activeStrokes = new Map();
+
+    // Seat rotation angles so players sitting on all sides of the table can read upright
+    function getSeatAngle(index, total) {
+      if (total === 2) {
+        // Player 1 on Left (faces left = 90deg), Player 2 on Right (faces right = -90deg)
+        return index === 0 ? 90 : -90;
+      }
+      if (total === 3) {
+        // Top-left (180), Top-right (180), Bottom-center (0)
+        return index < 2 ? 180 : 0;
+      }
+      if (total === 4) {
+        // Top row (180), Bottom row (0)
+        return index < 2 ? 180 : 0;
+      }
+      // 5 or 6 players: Top row of 3 (180), Bottom row (0)
+      return index < 3 ? 180 : 0;
+    }
 
     function selectCount(num, btn) {
       playerCount = num;
@@ -495,7 +524,6 @@
 
       currentPuzzle = pickPuzzle();
 
-      // Shuffle the 18 hints and deal 3 unique hints to each player
       const shuffledHints = [...currentPuzzle.hints];
       for (let i = shuffledHints.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
@@ -513,7 +541,7 @@
       phase = 'peek';
       document.getElementById('master-reveal-box').classList.add('hidden');
       document.getElementById('phase-banner').classList.remove('hidden');
-      document.getElementById('phase-banner').textContent = 'Step 1: Take Turns Peeking at Your 3 Clues!';
+      document.getElementById('phase-banner').textContent = 'Step 1: Peek at Your 3 Clues!';
       document.getElementById('main-action-btn').textContent = 'Start 45s Drawing!';
 
       buildBoards();
@@ -527,8 +555,17 @@
 
       for (let i = 0; i < playerCount; i++) {
         const pColor = PLAYER_COLORS[i];
+        const angle = getSeatAngle(i, playerCount);
+
+        const slot = document.createElement('div');
+        slot.className = 'zone-slot';
+        if (playerCount === 3 && i === 2) {
+          slot.style.gridColumn = 'span 2';
+        }
+
         const zone = document.createElement('div');
         zone.className = 'player-zone';
+        zone.id = `zone-${i}`;
         zone.style.borderColor = pColor;
 
         zone.innerHTML = `
@@ -553,22 +590,40 @@
           </div>
         `;
 
-        grid.appendChild(zone);
+        slot.appendChild(zone);
+        grid.appendChild(slot);
       }
 
-      // Initialize canvases after layout renders
+      // Size and rotate zones accurately after grid layout settles
       requestAnimationFrame(() => {
         for (let i = 0; i < playerCount; i++) {
+          const angle = getSeatAngle(i, playerCount);
+          const zone = document.getElementById(`zone-${i}`);
+          const slot = zone.parentElement;
+          const slotRect = slot.getBoundingClientRect();
+
+          if (Math.abs(angle) === 90) {
+            // Swap width & height before rotating 90/-90 deg so it fills the slot cleanly
+            zone.style.width = `${slotRect.height}px`;
+            zone.style.height = `${slotRect.width}px`;
+          }
+          zone.style.transform = `rotate(${angle}deg)`;
+
           const cvs = document.getElementById(`canvas-${i}`);
-          const rect = cvs.getBoundingClientRect();
-          cvs.width = rect.width;
-          cvs.height = rect.height;
+          const headerH = zone.querySelector('.zone-header').offsetHeight;
+          const innerW = Math.abs(angle) === 90 ? slotRect.height : slotRect.width;
+          const innerH = (Math.abs(angle) === 90 ? slotRect.width : slotRect.height) - headerH;
+
+          cvs.width = Math.max(100, innerW);
+          cvs.height = Math.max(100, innerH);
+
           const ctx = cvs.getContext('2d');
           ctx.lineCap = 'round';
           ctx.lineJoin = 'round';
           ctx.lineWidth = 5;
           ctx.strokeStyle = PLAYER_COLORS[i];
-          canvases.push({ cvs, ctx, color: PLAYER_COLORS[i], claimed: false });
+
+          canvases.push({ cvs, ctx, color: PLAYER_COLORS[i], claimed: false, angle });
           attachDrawingEvents(cvs, i);
         }
       });
@@ -609,7 +664,6 @@
 
     function advancePhase() {
       if (phase === 'peek') {
-        // Start Drawing Phase
         phase = 'draw';
         for (let i = 0; i < playerCount; i++) {
           document.getElementById(`overlay-${i}`).classList.add('hidden');
@@ -668,15 +722,39 @@
       document.getElementById(`pts-${idx}`).textContent = scores[idx];
     }
 
-    // Multi-Touch Pointer Drawing (Allows all players to draw simultaneously)
+    // Accurate Pointer Mapping for Rotated Canvases (0, 90, -90, 180 deg)
+    function getCanvasCoords(e, cvs, angle) {
+      const rect = cvs.getBoundingClientRect();
+      const nx = (e.clientX - rect.left) / rect.width;   // 0..1 screen X
+      const ny = (e.clientY - rect.top) / rect.height;   // 0..1 screen Y
+
+      let u = nx;
+      let v = ny;
+
+      if (angle === 180) {
+        u = 1 - nx;
+        v = 1 - ny;
+      } else if (angle === 90) {
+        u = ny;
+        v = 1 - nx;
+      } else if (angle === -90) {
+        u = 1 - ny;
+        v = nx;
+      }
+
+      return {
+        x: u * cvs.width,
+        y: v * cvs.height
+      };
+    }
+
     function attachDrawingEvents(cvs, playerIdx) {
       cvs.addEventListener('pointerdown', (e) => {
         if (phase !== 'draw') return;
         cvs.setPointerCapture(e.pointerId);
-        const rect = cvs.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (cvs.width / rect.width);
-        const y = (e.clientY - rect.top) * (cvs.height / rect.height);
-        activeStrokes.set(e.pointerId, { playerIdx, x, y });
+        const { angle } = canvases[playerIdx];
+        const pt = getCanvasCoords(e, cvs, angle);
+        activeStrokes.set(e.pointerId, { playerIdx, x: pt.x, y: pt.y });
       });
 
       cvs.addEventListener('pointermove', (e) => {
@@ -684,18 +762,16 @@
         const stroke = activeStrokes.get(e.pointerId);
         if (stroke.playerIdx !== playerIdx) return;
 
-        const rect = cvs.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (cvs.width / rect.width);
-        const y = (e.clientY - rect.top) * (cvs.height / rect.height);
+        const { ctx, angle } = canvases[playerIdx];
+        const pt = getCanvasCoords(e, cvs, angle);
 
-        const ctx = canvases[playerIdx].ctx;
         ctx.beginPath();
         ctx.moveTo(stroke.x, stroke.y);
-        ctx.lineTo(x, y);
+        ctx.lineTo(pt.x, pt.y);
         ctx.stroke();
 
-        stroke.x = x;
-        stroke.y = y;
+        stroke.x = pt.x;
+        stroke.y = pt.y;
       });
 
       const endStroke = (e) => activeStrokes.delete(e.pointerId);
