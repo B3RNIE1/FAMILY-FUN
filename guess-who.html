@@ -21,8 +21,8 @@
       overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding: 12px 18px;
-      gap: 10px;
+      padding: 10px 16px;
+      gap: 8px;
     }
 
     .hidden {
@@ -76,18 +76,19 @@
 
     /* Top HUD Bar */
     .top-bar {
+      flex-shrink: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
       background-color: #141414;
       border: 3px solid #FFD700;
       border-radius: 16px;
-      padding: 8px 18px;
+      padding: 6px 16px;
       gap: 12px;
     }
 
     .player-turn {
-      font-size: 1.4rem;
+      font-size: 1.35rem;
       font-weight: 900;
       color: #FFD700;
     }
@@ -103,39 +104,41 @@
     }
 
     .secret-pill svg {
-      width: 34px;
-      height: 34px;
+      width: 32px;
+      height: 32px;
     }
 
     .secret-pill span {
-      font-size: 1.05rem;
+      font-size: 1rem;
       font-weight: bold;
       color: #FFD700;
     }
 
-    /* 5x4 Character Grid */
+    /* 5x4 Character Grid (min-height: 0 keeps bottom bar always visible!) */
     .board-grid {
       flex: 1;
+      min-height: 0;
       display: grid;
       grid-template-columns: repeat(5, 1fr);
       grid-template-rows: repeat(4, 1fr);
-      gap: 10px;
+      gap: 8px;
       width: 100%;
     }
 
     .char-card {
       background-color: #141414;
       border: 3px solid #FFD700;
-      border-radius: 16px;
+      border-radius: 14px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 6px;
+      padding: 4px;
       cursor: pointer;
       transition: transform 0.1s ease, opacity 0.15s ease, background-color 0.15s ease;
       position: relative;
       overflow: hidden;
+      min-height: 0;
     }
 
     .char-card:active {
@@ -143,24 +146,24 @@
     }
 
     .char-card svg {
-      width: 68%;
-      height: 68%;
-      max-width: 76px;
-      max-height: 76px;
+      width: 64%;
+      height: 64%;
+      max-width: 68px;
+      max-height: 68px;
     }
 
     .char-name {
-      font-size: clamp(0.85rem, 1.5vw, 1.1rem);
+      font-size: clamp(0.8rem, 1.4vw, 1.05rem);
       font-weight: bold;
       color: #ffffff;
-      margin-top: 4px;
+      margin-top: 2px;
     }
 
     /* Eliminated (Flipped Down) Card */
     .char-card.eliminated {
       background-color: #0d0d0d;
       border-color: #2b2b2b;
-      opacity: 0.28;
+      opacity: 0.25;
     }
 
     .char-card.eliminated .char-name {
@@ -176,14 +179,16 @@
 
     /* Bottom Action Controls */
     .bottom-bar {
+      flex-shrink: 0;
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
+      padding-top: 2px;
     }
 
     .hint-text {
-      font-size: 1.05rem;
+      font-size: 1rem;
       color: #cccccc;
     }
 
@@ -197,8 +202,8 @@
       color: #FF4D4D;
       border: 3px solid #FF4D4D;
       border-radius: 14px;
-      padding: 12px 22px;
-      font-size: 1.1rem;
+      padding: 12px 20px;
+      font-size: 1.05rem;
       font-weight: bold;
       cursor: pointer;
     }
@@ -253,7 +258,7 @@
   <div id="privacy-screen" class="overlay">
     <h1 id="privacy-title">PLAYER 1'S TURN</h1>
     <p id="privacy-sub">Pass the laptop to Player 1! Make sure Player 2 cannot see the screen before tapping below.</p>
-    <button class="big-btn" onclick="showBoard()">Ready — Show My Board</button>
+    <button type="button" class="big-btn" onclick="showBoard()">Ready — Show My Board</button>
   </div>
 
   <!-- 2. Active Board Screen -->
@@ -261,7 +266,7 @@
     <div id="turn-label" class="player-turn">PLAYER 1</div>
     <div class="secret-pill">
       <div id="secret-avatar"></div>
-      <span id="secret-name">YOUR MYSTERY PERSON: ALEX</span>
+      <span id="secret-name">YOUR PERSON: ALEX</span>
     </div>
   </div>
 
@@ -270,8 +275,8 @@
   <div class="bottom-bar">
     <div id="status-hint" class="hint-text">Ask a Yes/No question, tap cards to eliminate, then pass!</div>
     <div class="btn-group">
-      <button id="guess-toggle-btn" class="guess-btn" onclick="toggleGuessMode()">Make Final Guess</button>
-      <button class="pass-btn" onclick="endTurn()">Done — Pass Turn</button>
+      <button type="button" id="guess-toggle-btn" class="guess-btn" onclick="toggleGuessMode()">Make Final Guess</button>
+      <button type="button" class="pass-btn" onclick="endTurn()">Done — Pass Turn</button>
     </div>
   </div>
 
@@ -280,14 +285,10 @@
     <h1 id="win-heading">PLAYER 1 WINS!</h1>
     <p id="win-reason">Correctly guessed the secret character!</p>
     <div id="reveal-pair" class="reveal-pair"></div>
-    <button class="big-btn" onclick="startNewMatch()">Play Again</button>
+    <button type="button" class="big-btn" onclick="startNewMatch()">Play Again</button>
   </div>
 
   <script>
-    // 20 Distinct Characters with Visual Traits:
-    // hair: 'short' | 'long' | 'curly' | 'bald' | 'ponytail'
-    // hairColor: '#FFD700' (Yellow) | '#FFFFFF' (White)
-    // hat: boolean, glasses: boolean, beard: boolean, mustache: boolean, smile: boolean
     const CHARACTERS = [
       { id: 0,  name: "Alex",   hair: "short",    hairColor: "#FFD700", hat: false, glasses: true,  beard: false, mustache: false, smile: true },
       { id: 1,  name: "Bella",  hair: "long",     hairColor: "#FFFFFF", hat: false, glasses: false, beard: false, mustache: false, smile: true },
@@ -298,7 +299,7 @@
       { id: 6,  name: "Noah",   hair: "bald",     hairColor: "#FFFFFF", hat: false, glasses: true,  beard: false, mustache: true,  smile: false },
       { id: 7,  name: "Elena",  hair: "long",     hairColor: "#FFD700", hat: false, glasses: true,  beard: false, mustache: false, smile: false },
       { id: 8,  name: "Marcus", hair: "curly",    hairColor: "#FFFFFF", hat: false, glasses: false, beard: true,  mustache: true,  smile: true },
-      { id: 9,  name: "Ruby",   hair: "short",    hairColor: "#FFD700", hat: true,  glasses: true,  beard: false, mustache: false, smile: true },
+      { id: 9,  name: "John",   hair: "short",    hairColor: "#FFD700", hat: true,  glasses: true,  beard: false, mustache: false, smile: true },
       { id: 10, name: "Owen",   hair: "bald",     hairColor: "#FFD700", hat: false, glasses: false, beard: false, mustache: true,  smile: true },
       { id: 11, name: "Chloe",  hair: "ponytail", hairColor: "#FFFFFF", hat: false, glasses: false, beard: false, mustache: false, smile: false },
       { id: 12, name: "Sam",    hair: "short",    hairColor: "#FFFFFF", hat: true,  glasses: false, beard: false, mustache: false, smile: true },
@@ -311,7 +312,7 @@
       { id: 19, name: "Hannah", hair: "long",     hairColor: "#FFD700", hat: true,  glasses: false, beard: false, mustache: false, smile: false }
     ];
 
-    let activePlayer = 1; // 1 or 2
+    let activePlayer = 1;
     let secretIds = { 1: 0, 2: 1 };
     let eliminated = { 1: new Set(), 2: new Set() };
     let guessMode = false;
@@ -324,7 +325,6 @@
       let facialHair = '';
       let mouthSVG = '';
 
-      // Back hair
       if (c.hair === 'long') {
         backHair = `<rect x="24" y="28" width="52" height="58" rx="18" fill="${c.hairColor}"/>`;
       } else if (c.hair === 'curly') {
@@ -338,7 +338,6 @@
         backHair = `<path d="M68 26 Q 90 28, 86 58 Q 80 50, 70 46 Z" fill="${c.hairColor}"/>`;
       }
 
-      // Top / Front hair (if no hat)
       if (!c.hat) {
         if (c.hair === 'short' || c.hair === 'long' || c.hair === 'ponytail') {
           frontHair = `<path d="M28 42 Q 28 18, 50 18 Q 72 18, 72 42 Q 60 30, 50 32 Q 40 30, 28 42 Z" fill="${c.hairColor}"/>`;
@@ -350,14 +349,12 @@
           `;
         }
       } else {
-        // Stylish Hat
         hatSVG = `
           <rect x="20" y="26" width="60" height="7" rx="3.5" fill="#FFD700" stroke="#080808" stroke-width="2"/>
           <path d="M30 26 L34 10 L66 10 L70 26 Z" fill="#FFD700" stroke="#080808" stroke-width="2"/>
         `;
       }
 
-      // Glasses
       if (c.glasses) {
         glassesSVG = `
           <rect x="33" y="45" width="14" height="10" rx="3" fill="none" stroke="#FFD700" stroke-width="2.5"/>
@@ -366,7 +363,6 @@
         `;
       }
 
-      // Beard & Mustache
       if (c.beard) {
         facialHair += `<path d="M31 58 Q 31 82, 50 82 Q 69 82, 69 58 L 62 58 Q 62 72, 50 72 Q 38 72, 38 58 Z" fill="${c.hairColor}"/>`;
       }
@@ -374,7 +370,6 @@
         facialHair += `<path d="M39 62 Q 50 56, 61 62 Q 55 66, 50 63 Q 45 66, 39 62 Z" fill="${c.hairColor}"/>`;
       }
 
-      // Mouth
       if (c.smile) {
         mouthSVG = `<path d="M43 68 Q 50 75, 57 68" fill="none" stroke="#FFFFFF" stroke-width="2.5" stroke-linecap="round"/>`;
       } else {
@@ -384,11 +379,9 @@
       return `
         <svg viewBox="0 0 100 100" xmlns="http://w3.org">
           ${backHair}
-          <!-- Face Base -->
           <rect x="31" y="24" width="38" height="54" rx="19" fill="#1e1e1e" stroke="#FFFFFF" stroke-width="2.5"/>
           ${frontHair}
           ${hatSVG}
-          <!-- Eyes -->
           <circle cx="40" cy="50" r="3" fill="#FFFFFF"/>
           <circle cx="60" cy="50" r="3" fill="#FFFFFF"/>
           ${glassesSVG}
@@ -403,7 +396,6 @@
       guessMode = false;
       eliminated = { 1: new Set(), 2: new Set() };
 
-      // Pick two different secret characters
       const idx1 = Math.floor(Math.random() * CHARACTERS.length);
       let idx2 = Math.floor(Math.random() * CHARACTERS.length);
       while (idx2 === idx1) {
