@@ -33,21 +33,8 @@
     <button id="tab-party" class="tab-btn" onclick="switchTab('party')">3–6 Player Games</button>
   </nav>
 
-  <!-- 2-PLAYER GAMES SECTION -->
+  <!-- 2-PLAYER GAMES SECTION (5 Games) -->
   <main id="grid-2p" class="game-grid">
-    
-        <!-- Tetris (Genesis Controller Ready) -->
-    <button class="game-card" onclick="openGame('tetris.html', 'Tetris')">
-      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="24" y="12" width="16" height="16"/>
-        <rect x="8" y="28" width="16" height="16"/>
-        <rect x="24" y="28" width="16" height="16" fill="#FFD700"/>
-        <rect x="40" y="28" width="16" height="16"/>
-      </svg>
-      <h2>Tetris</h2>
-      <p>Genesis Controller &amp; Touch</p>
-    </button>
-
     
     <!-- Air Hockey -->
     <button class="game-card" onclick="openGame('air-hockey.html', 'Air Hockey')">
@@ -62,7 +49,7 @@
       <p>Face-to-face touchscreen battle</p>
     </button>
 
-       <!-- Dots and Boxes -->
+    <!-- Dots and Boxes -->
     <button class="game-card" onclick="openGame('dots-and-boxes.html', 'Dots & Boxes')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <line x1="16" y1="16" x2="48" y2="16"/>
@@ -78,7 +65,7 @@
       <p>Claim squares to win</p>
     </button>
 
-        <!-- Guess Who -->
+    <!-- Guess Who -->
     <button class="game-card" onclick="openGame('guess-who.html', 'Guess Who')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="32" cy="24" r="10"/>
@@ -103,26 +90,24 @@
       <p>Classic 2-player strategy</p>
     </button>
 
-    
-<!-- Placeholder 2-Player Game -->
-    <button class="game-card coming-soon">
+    <!-- Tetris -->
+    <button class="game-card" onclick="openGame('tetris.html', 'Tetris')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <rect x="8" y="8" width="48" height="48" rx="8"/>
-        <line x1="24" y1="8" x2="24" y2="56"/>
-        <line x1="40" y1="8" x2="40" y2="56"/>
-        <line x1="8" y1="24" x2="56" y2="24"/>
-        <line x1="8" y1="40" x2="56" y2="40"/>
+        <rect x="24" y="12" width="16" height="16"/>
+        <rect x="8" y="28" width="16" height="16"/>
+        <rect x="24" y="28" width="16" height="16" fill="#FFD700"/>
+        <rect x="40" y="28" width="16" height="16"/>
       </svg>
-      <h2>Next 2P Game</h2>
-      <p>Coming soon</p>
+      <h2>Tetris</h2>
+      <p>Genesis Controller &amp; Touch</p>
     </button>
 
   </main>
-    
-  <!-- 3-6 PLAYER GAMES SECTION -->
-  <main id="grid-party" class="game-grid hidden">
 
-  <!-- Imposter (Spyfall) -->
+  <!-- 3-6 PLAYER GAMES SECTION (6 Games) -->
+  <main id="grid-party" class="game-grid hidden">
+    
+    <!-- Imposter (Spyfall) -->
     <button class="game-card" onclick="openGame('imposter.html', 'Imposter')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="32" cy="20" r="8"/>
@@ -157,7 +142,7 @@
       <p>3–6 Players • Sketch &amp; guess</p>
     </button>
 
-        <!-- 6-Player Reaction Tap Battle -->
+    <!-- 6-Player Reaction Tap Battle -->
     <button class="game-card" onclick="openGame('tap-battle.html', 'Tap Battle')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <polygon points="36,6 14,36 30,36 26,58 50,28 34,28"/>
@@ -166,7 +151,7 @@
       <p>3–6 Players • Fastest reflexes</p>
     </button>
 
-        <!-- Pass-the-Screen Charades -->
+    <!-- Pass-the-Screen Charades -->
     <button class="game-card" onclick="openGame('charades.html', 'Charades')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <rect x="10" y="14" width="44" height="36" rx="8"/>
@@ -177,7 +162,7 @@
       <p>3–6 Players • Act &amp; shout clues</p>
     </button>
 
-        <!-- Wavelength -->
+    <!-- Wavelength -->
     <button class="game-card" onclick="openGame('wavelength.html', 'Wavelength')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <path d="M8 44a24 24 0 0 1 48 0"/>
@@ -188,7 +173,7 @@
       <p>3–6 Players • Read each other's minds</p>
     </button>
 
-        <!-- Scattergories -->
+    <!-- Scattergories -->
     <button class="game-card" onclick="openGame('scattergories.html', 'Scattergories')">
       <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
         <rect x="10" y="10" width="44" height="44" rx="10"/>
@@ -197,28 +182,6 @@
       </svg>
       <h2>Scattergories</h2>
       <p>3–6 Players • Dual-sided 12-list</p>
-    </button>
-
-    
-      <!-- Placeholder Party Game 1 -->
-    <button class="game-card coming-soon">
-      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="32" cy="20" r="8"/>
-        <path d="M16 50c0-9 7-16 16-16s16 7 16 16"/>
-        <circle cx="14" cy="26" r="5"/>
-        <circle cx="50" cy="26" r="5"/>
-      </svg>
-      <h2>Party Game 1</h2>
-      <p>Coming soon</p>
-    </button>
-
-    <!-- Placeholder Party Game 2 -->
-    <button class="game-card coming-soon">
-      <svg class="card-icon" viewBox="0 0 64 64" fill="none" stroke="#FFD700" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <polygon points="36,6 14,36 30,36 26,58 50,28 34,28"/>
-      </svg>
-      <h2>Party Game 2</h2>
-      <p>Coming soon</p>
     </button>
 
   </main>
@@ -240,7 +203,6 @@
     const modalTitle = document.getElementById('modal-title');
     const parallaxBg = document.getElementById('parallax-bg');
 
-    // Switch between 2-Player and 3-6 Player tabs
     function switchTab(category) {
       const grid2p = document.getElementById('grid-2p');
       const gridParty = document.getElementById('grid-party');
