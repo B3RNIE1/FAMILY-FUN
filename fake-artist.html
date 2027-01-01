@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Fake Artist</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      touch-action: manipulation;
+    }
+    body {
+      background-color: #080808;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 18px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .screen {
+      width: 100%;
+      max-width: 860px;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    h1 {
+      font-size: 2.6rem;
+      color: #FFD700;
+      margin-bottom: 10px;
+      letter-spacing: 1.5px;
+    }
+
+    p.subtitle {
+      font-size: 1.15rem;
+      color: #cccccc;
+      max-width: 580px;
+      line-height: 1.45;
+      margin-bottom: 24px;
+    }
+
+    /* Player Count Selector */
+    .count-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      width: 100%;
+      max-width: 480px;
+      margin-bottom: 28px;
+    }
+
+    .count-btn {
+      background-color: #141414;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 20px 10px;
+      font-size: 1.8rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .count-btn.selected {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .big-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 18px;
+      padding: 18px 40px;
+      font-size: 1.4rem;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(255, 215, 0, 0.25);
+    }
+
+    .big-btn:active {
+      transform: scale(0.95);
+    }
+
+    .sec-btn {
+      background-color: #181818;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 14px 26px;
+      font-size: 1.15rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* Role Reveal Card */
+    .role-card {
+      width: 100%;
+      max-width: 520px;
+      min-height: 270px;
+      background-color: #141414;
+      border: 4px solid #FFD700;
+      border-radius: 24px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+
+    .player-pill {
+      padding: 8px 22px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+      color: #080808;
+    }
+
+    .cat-tag {
+      font-size: 1.1rem;
+      color: #aaaaaa;
+      margin-bottom: 6px;
+    }
+
+    .secret-word {
+      font-size: 2.4rem;
+      font-weight: 900;
+      color: #FFD700;
+      margin: 8px 0 12px 0;
+    }
+
+    .secret-word.fake-text {
+      color: #FF4D4D;
+    }
+
+    /* Drawing Screen Layout */
+    .draw-header {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 8px 18px;
+      margin-bottom: 10px;
+      flex-shrink: 0;
+    }
+
+    .active-artist-badge {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.3rem;
+      font-weight: 900;
+    }
+
+    .color-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      border: 2px solid #080808;
+    }
+
+    .canvas-box {
+      flex: 1;
+      min-height: 0;
+      width: 100%;
+      background-color: #111111;
+      border: 4px solid #FFD700;
+      border-radius: 20px;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 10px;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .draw-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+
+    .stroke-status {
+      font-size: 1.05rem;
+      color: #cccccc;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Setup Screen -->
+  <div id="setup-screen" class="screen">
+    <h1>FAKE ARTIST</h1>
+    <p class="subtitle">
+      Everyone sees the same secret word to draw—except one <strong>Fake Artist</strong> who only sees the category! Each player draws <strong>one single line</strong> per round before everyone votes.
+    </p>
+
+    <p style="color:#FFD700; font-weight:bold; font-size:1.15rem; margin-bottom:12px;">HOW MANY ARTISTS?</p>
+    <div class="count-grid">
+      <button class="count-btn" onclick="selectCount(3)">3</button>
+      <button class="count-btn selected" onclick="selectCount(4)">4</button>
+      <button class="count-btn" onclick="selectCount(5)">5</button>
+      <button class="count-btn" onclick="selectCount(6)">6</button>
+    </div>
+
+    <button class="big-btn" onclick="startMatch()">Start Game</button>
+  </div>
+
+  <!-- 2. Secret Role Pass Screen -->
+  <div id="pass-screen" class="screen hidden">
+    <div id="pass-badge" class="player-pill" style="background:#FFD700;">ARTIST 1 OF 4</div>
+
+    <div id="card-hidden" class="role-card">
+      <h2 style="font-size:1.8rem; margin-bottom:10px;">Pass laptop to Artist <span id="pass-num">1</span></h2>
+      <p style="color:#cccccc; font-size:1.1rem;">Make sure nobody else is peeking before tapping below!</p>
+    </div>
+
+    <div id="card-revealed" class="role-card hidden">
+      <div id="reveal-cat" class="cat-tag">CATEGORY: ANIMALS</div>
+      <div id="reveal-word" class="secret-word">PENGUIN</div>
+      <p id="reveal-hint" style="color:#cccccc; font-size:1.1rem; line-height:1.4;">
+        Draw one line at a time so real artists recognize it, without making it too obvious for the Fake Artist!
+      </p>
+    </div>
+
+    <button id="btn-reveal" class="big-btn" onclick="revealSecret()">Tap to See Secret Word</button>
+    <button id="btn-next-pass" class="big-btn hidden" onclick="nextPass()">Hide &amp; Pass</button>
+  </div>
+
+  <!-- 3. Shared Sketchpad Screen -->
+  <div id="draw-screen" class="screen hidden">
+    <div class="draw-header">
+      <div class="active-artist-badge">
+        <span id="active-swatch" class="color-swatch" style="background:#FFD700;"></span>
+        <span id="active-artist-label" style="color:#FFD700;">ARTIST 1'S TURN</span>
+      </div>
+      <div id="round-tag" style="font-weight:bold; color:#cccccc;">ROUND 1 OF 2 • CAT: ANIMALS</div>
+    </div>
+
+    <div class="canvas-box" id="canvas-wrap">
+      <canvas id="sketch"></canvas>
+    </div>
+
+    <div class="draw-footer">
+      <div id="stroke-hint" class="stroke-status">Draw <strong>1 continuous line</strong> with your finger!</div>
+      <div style="display:flex; gap:10px;">
+        <button id="btn-undo-stroke" class="sec-btn hidden" onclick="undoCurrentStroke()">Redo My Line</button>
+        <button id="btn-done-turn" class="big-btn" style="padding:12px 26px; font-size:1.15rem;" onclick="finishArtistTurn()">Done — Next Artist</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Voting & Reveal Screen -->
+  <div id="vote-screen" class="screen hidden">
+    <h1 id="vote-heading">WHO IS THE FAKE ARTIST?</h1>
+    <p id="vote-sub" class="subtitle">
+      Look at the finished drawing! Discuss together and point at who you think was faking it, then tap below to reveal the truth.
+    </p>
+
+    <div style="width:100%; max-width:560px; height:280px; border:4px solid #FFD700; border-radius:18px; overflow:hidden; margin-bottom:22px; background:#111;">
+      <img id="final-art-img" style="width:100%; height:100%; object-fit:contain;" />
+    </div>
+
+    <button id="btn-reveal-fake" class="big-btn" onclick="revealFakeArtist()">Reveal Fake Artist</button>
+    <button id="btn-play-again" class="big-btn hidden" onclick="resetToSetup()">Play Again</button>
+  </div>
+
+  <script>
+    const PROMPTS = [
+      { cat: "Animals", word: "Penguin" },
+      { cat: "Animals", word: "Giraffe" },
+      { cat: "Animals", word: "Octopus" },
+      { cat: "Animals", word: "Elephant" },
+      { cat: "Animals", word: "Shark" },
+      { cat: "Food", word: "Pizza Slice" },
+      { cat: "Food", word: "Ice Cream Cone" },
+      { cat: "Food", word: "Birthday Cake" },
+      { cat: "Food", word: "Hamburger" },
+      { cat: "Food", word: "Banana" },
+      { cat: "Places", word: "Castle" },
+      { cat: "Places", word: "Volcano" },
+      { cat: "Places", word: "Lighthouse" },
+      { cat: "Places", word: "Igloo" },
+      { cat: "Vehicles", word: "Rocket Ship" },
+      { cat: "Vehicles", word: "Helicopter" },
+      { cat: "Vehicles", word: "Pirate Ship" },
+      { cat: "Vehicles", word: "Bicycle" },
+      { cat: "Objects", word: "Guitar" },
+      { cat: "Objects", word: "Umbrella" },
+      { cat: "Objects", word: "Crown" },
+      { cat: "Objects", word: "Snowman" },
+      { cat: "Objects", word: "Robot" },
+      { cat: "Nature", word: "Rainbow" },
+      { cat: "Nature", word: "Cactus" },
+      { cat: "Nature", word: "Palm Tree" }
+    ];
+
+    // Distinct Artist Colors
+    const ARTIST_COLORS = [
+      { name: "Yellow", hex: "#FFD700" },
+      { name: "White",  hex: "#FFFFFF" },
+      { name: "Coral",  hex: "#FF5E5E" },
+      { name: "Cyan",   hex: "#4DEEEA" },
+      { name: "Lime",   hex: "#74EE15" },
+      { name: "Orange", hex: "#FF9E00" }
+    ];
+
+    let playerCount = 4;
+    let fakeIndex = 1;
+    let currentPrompt = PROMPTS[0];
+    let passPlayer = 1;
+
+    // Drawing state
+    let turnOrder = []; // 2 full rounds of all players
+    let turnStep = 0;
+    let strokes = [];   // Completed strokes: { color, points: [{x,y}] }
+    let activeStroke = null;
+    let hasDrawnThisTurn = false;
+
+    const canvas = document.getElementById('sketch');
+    const ctx = canvas.getContext('2d');
+    const canvasWrap = document.getElementById('canvas-wrap');
+
+    function selectCount(n) {
+      playerCount = n;
+      document.querySelectorAll('.count-btn').forEach(b => {
+        b.classList.toggle('selected', parseInt(b.textContent) === n);
+      });
+    }
+
+    function showScreen(id) {
+      ['setup-screen', 'pass-screen', 'draw-screen', 'vote-screen'].forEach(s => {
+        document.getElementById(s).classList.add('hidden');
+      });
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function startMatch() {
+      passPlayer = 1;
+      fakeIndex = Math.floor(Math.random() * playerCount) + 1;
+      currentPrompt = PROMPTS[Math.floor(Math.random() * PROMPTS.length)];
+      strokes = [];
+      activeStroke = null;
+      setupPassUI();
+      showScreen('pass-screen');
+    }
+
+    function setupPassUI() {
+      const col = ARTIST_COLORS[passPlayer - 1];
+      const badge = document.getElementById('pass-badge');
+      badge.textContent = `ARTIST ${passPlayer} OF ${playerCount} (${col.name.toUpperCase()})`;
+      badge.style.backgroundColor = col.hex;
+
+      document.getElementById('pass-num').textContent = passPlayer;
+      document.getElementById('card-hidden').classList.remove('hidden');
+      document.getElementById('card-revealed').classList.add('hidden');
+      document.getElementById('btn-reveal').classList.remove('hidden');
+      document.getElementById('btn-next-pass').classList.add('hidden');
+    }
+
+    function revealSecret() {
+      document.getElementById('reveal-cat').textContent = `CATEGORY: ${currentPrompt.cat.toUpperCase()}`;
+      const wordEl = document.getElementById('reveal-word');
+      const hintEl = document.getElementById('reveal-hint');
+
+      if (passPlayer === fakeIndex) {
+        wordEl.textContent = "YOU ARE THE FAKE ARTIST";
+        wordEl.classList.add('fake-text');
+        hintEl.textContent = "You don't know the secret word! Watch the other lines closely and fake it so nobody votes for you.";
+      } else {
+        wordEl.textContent = currentPrompt.word.toUpperCase();
+        wordEl.classList.remove('fake-text');
+        hintEl.textContent = "Draw 1 continuous line per turn. Prove you know the word without making it too easy for the Fake Artist!";
+      }
+
+      document.getElementById('card-hidden').classList.add('hidden');
+      document.getElementById('card-revealed').classList.remove('hidden');
+      document.getElementById('btn-reveal').classList.add('hidden');
+      document.getElementById('btn-next-pass').classList.remove('hidden');
+      document.getElementById('btn-next-pass').textContent =
+        passPlayer === playerCount ? "Hide & Start Drawing!" : "Hide & Pass to Next Artist";
+    }
+
+    function nextPass() {
+      if (passPlayer < playerCount) {
+        passPlayer++;
+        setupPassUI();
+      } else {
+        beginDrawingPhase();
+      }
+    }
+
+    function beginDrawingPhase() {
+      // Build 2 rounds of turns: [1, 2, ..., N, 1, 2, ..., N]
+      turnOrder = [];
+      for (let round = 1; round <= 2; round++) {
+        for (let p = 1; p <= playerCount; p++) {
+          turnOrder.push({ player: p, round });
+        }
+      }
+      turnStep = 0;
+      showScreen('draw-screen');
+      resizeCanvas();
+      updateTurnHUD();
+    }
+
+    function resizeCanvas() {
+      canvas.width = canvasWrap.clientWidth;
+      canvas.height = canvasWrap.clientHeight;
+      redrawAllStrokes();
+    }
+
+    function updateTurnHUD() {
+      const current = turnOrder[turnStep];
+      const col = ARTIST_COLORS[current.player - 1];
+      hasDrawnThisTurn = false;
+      activeStroke = null;
+
+      document.getElementById('active-swatch').style.backgroundColor = col.hex;
+      const label = document.getElementById('active-artist-label');
+      label.textContent = `ARTIST ${current.player} (${col.name.toUpperCase()})`;
+      label.style.color = col.hex;
+
+      document.getElementById('round-tag').textContent =
+        `ROUND ${current.round} OF 2 • ${currentPrompt.cat.toUpperCase()}`;
+
+      document.getElementById('stroke-hint').innerHTML =
+        'Draw <strong>1 continuous line</strong> on the canvas!';
+      document.getElementById('btn-undo-stroke').classList.add('hidden');
+      document.getElementById('btn-done-turn').textContent =
+        turnStep === turnOrder.length - 1 ? "Finish Drawing & Vote!" : "Done — Next Artist";
+    }
+
+    function getCanvasPoint(e) {
+      const rect = canvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      return {
+        x: (clientX - rect.left) / rect.width,
+        y: (clientY - rect.top) / rect.height
+      };
+    }
+
+    function redrawAllStrokes() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 7;
+
+      const all = activeStroke ? [...strokes, activeStroke] : strokes;
+      for (let s of all) {
+        if (s.points.length === 0) continue;
+        ctx.strokeStyle = s.color;
+        ctx.beginPath();
+        ctx.moveTo(s.points[0].x * canvas.width, s.points[0].y * canvas.height);
+        for (let i = 1; i < s.points.length; i++) {
+          ctx.lineTo(s.points[i].x * canvas.width, s.points[i].y * canvas.height);
+        }
+        ctx.stroke();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      if (hasDrawnThisTurn) return; // Enforce 1 line per turn!
+      const current = turnOrder[turnStep];
+      const col = ARTIST_COLORS[current.player - 1].hex;
+      activeStroke = { color: col, points: [getCanvasPoint(e)] };
+      redrawAllStrokes();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!activeStroke) return;
+      e.preventDefault();
+      activeStroke.points.push(getCanvasPoint(e));
+      redrawAllStrokes();
+    });
+
+    window.addEventListener('pointerup', () => {
+      if (!activeStroke) return;
+      strokes.push(activeStroke);
+      activeStroke = null;
+      hasDrawnThisTurn = true;
+      document.getElementById('stroke-hint').innerHTML =
+        '<span style="color:#FFD700;">Line locked in!</span> Tap Done or Redo.';
+      document.getElementById('btn-undo-stroke').classList.remove('hidden');
+      redrawAllStrokes();
+    });
+
+    function undoCurrentStroke() {
+      if (!hasDrawnThisTurn) return;
+      strokes.pop();
+      hasDrawnThisTurn = false;
+      activeStroke = null;
+      document.getElementById('stroke-hint').innerHTML =
+        'Draw <strong>1 continuous line</strong> on the canvas!';
+      document.getElementById('btn-undo-stroke').classList.add('hidden');
+      redrawAllStrokes();
+    }
+
+    function finishArtistTurn() {
+      if (!hasDrawnThisTurn) {
+        document.getElementById('stroke-hint').innerHTML =
+          '<span style="color:#FF4D4D;">Draw your 1 line before passing!</span>';
+        return;
+      }
+
+      if (turnStep < turnOrder.length - 1) {
+        turnStep++;
+        updateTurnHUD();
+      } else {
+        // Export finished drawing to Voting Screen
+        document.getElementById('final-art-img').src = canvas.toDataURL();
+        document.getElementById('vote-heading').textContent = "WHO IS THE FAKE ARTIST?";
+        document.getElementById('vote-sub').textContent =
+          "Discuss the drawing and point at who you think was faking it, then tap below to reveal!";
+        document.getElementById('btn-reveal-fake').classList.remove('hidden');
+        document.getElementById('btn-play-again').classList.add('hidden');
+        showScreen('vote-screen');
+      }
+    }
+
+    function revealFakeArtist() {
+      const fakeCol = ARTIST_COLORS[fakeIndex - 1];
+      document.getElementById('vote-heading').textContent =
+        `ARTIST ${fakeIndex} (${fakeCol.name.toUpperCase()}) WAS THE FAKE!`;
+      document.getElementById('vote-sub').innerHTML =
+        `The secret word was: <strong style="color:#FFD700; font-size:1.5rem;">${currentPrompt.word.toUpperCase()}</strong>`;
+      document.getElementById('btn-reveal-fake').classList.add('hidden');
+      document.getElementById('btn-play-again').classList.remove('hidden');
+    }
+
+    function resetToSetup() {
+      showScreen('setup-screen');
+    }
+
+    window.addEventListener('resize', () => {
+      if (!document.getElementById('draw-screen').classList.contains('hidden')) {
+        resizeCanvas();
+      }
+    });
+  </script>
+</body>
+</html>
