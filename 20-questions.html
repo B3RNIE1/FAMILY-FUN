@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>20 Questions - What Am I?</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Setup Screen */
+    #setup-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px;
+      max-width: 760px;
+      width: 100%;
+      text-align: center;
+    }
+
+    h1 {
+      color: #FFD700;
+      font-size: 2.5rem;
+      letter-spacing: 1.5px;
+    }
+
+    .subtitle {
+      color: #cccccc;
+      font-size: 1.15rem;
+      line-height: 1.5;
+    }
+
+    .category-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 14px;
+      width: 100%;
+    }
+
+    .cat-btn {
+      background-color: #141414;
+      color: #FFD700;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 18px 12px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s ease, background-color 0.15s ease;
+    }
+
+    .cat-btn.selected {
+      background-color: #FFD700;
+      color: #080808;
+    }
+
+    .cat-btn:active {
+      transform: scale(0.95);
+    }
+
+    .time-selector {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .time-btn {
+      background-color: #141414;
+      color: #ffffff;
+      border: 2px solid #444;
+      border-radius: 12px;
+      padding: 10px 20px;
+      font-size: 1.1rem;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .time-btn.selected {
+      border-color: #FFD700;
+      color: #FFD700;
+    }
+
+    .start-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 18px;
+      padding: 18px 48px;
+      font-size: 1.5rem;
+      font-weight: bold;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(255, 215, 0, 0.3);
+      margin-top: 8px;
+    }
+
+    .start-btn:active {
+      transform: scale(0.96);
+    }
+
+    /* Countdown Screen */
+    #countdown-screen {
+      text-align: center;
+      padding: 20px;
+    }
+
+    #countdown-number {
+      font-size: 7rem;
+      font-weight: bold;
+      color: #FFD700;
+      margin: 16px 0;
+    }
+
+    /* Active Gameplay Screen */
+    #play-screen {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      position: relative;
+      transition: background-color 0.2s ease;
+    }
+
+    #play-screen.flash-correct {
+      background-color: #164a24;
+    }
+
+    #play-screen.flash-skip {
+      background-color: #5c191e;
+    }
+
+    /* Giant Side Touch Zones for Laptop Holding */
+    .touch-zone {
+      width: 24%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-weight: bold;
+      font-size: 1.4rem;
+      letter-spacing: 1px;
+      transition: background-color 0.15s ease;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .zone-skip {
+      background-color: rgba(255, 71, 87, 0.14);
+      border-right: 3px dashed rgba(255, 71, 87, 0.45);
+      color: #ff6b81;
+    }
+
+    .zone-skip:active {
+      background-color: rgba(255, 71, 87, 0.35);
+    }
+
+    .zone-correct {
+      background-color: rgba(46, 213, 115, 0.14);
+      border-left: 3px dashed rgba(46, 213, 115, 0.45);
+      color: #2ed573;
+    }
+
+    .zone-correct:active {
+      background-color: rgba(46, 213, 115, 0.35);
+    }
+
+    .zone-icon {
+      font-size: 2.6rem;
+      margin-bottom: 8px;
+    }
+
+    /* Center Word Card */
+    .center-stage {
+      width: 52%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 24px 16px;
+      text-align: center;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-around;
+      width: 100%;
+      font-size: 1.4rem;
+      font-weight: bold;
+    }
+
+    .timer-pill {
+      background: #181818;
+      border: 3px solid #FFD700;
+      color: #FFD700;
+      padding: 8px 24px;
+      border-radius: 30px;
+    }
+
+    .score-pill {
+      background: #181818;
+      border: 3px solid #2ed573;
+      color: #2ed573;
+      padding: 8px 24px;
+      border-radius: 30px;
+    }
+
+    #word-display {
+      font-size: clamp(2.4rem, 5.5vw, 4.8rem);
+      font-weight: 900;
+      color: #FFD700;
+      text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
+      line-height: 1.15;
+      word-break: break-word;
+    }
+
+    .hint-footer {
+      color: #888;
+      font-size: 1rem;
+    }
+
+    /* Results Screen */
+    #results-screen {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      max-width: 650px;
+      width: 100%;
+      height: 100%;
+    }
+
+    .final-score {
+      font-size: 3.5rem;
+      font-weight: bold;
+      color: #FFD700;
+    }
+
+    .summary-list {
+      width: 100%;
+      max-height: 45vh;
+      overflow-y: auto;
+      background: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .summary-item {
+      display: flex;
+      justify-content: space-between;
+      font-size: 1.2rem;
+      padding: 8px 12px;
+      border-radius: 10px;
+      background: #1d1d1d;
+    }
+
+    .item-got { color: #2ed573; font-weight: bold; }
+    .item-skip { color: #ff6b81; text-decoration: line-through; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. SETUP SCREEN -->
+  <div id="setup-screen">
+    <h1>20 QUESTIONS</h1>
+    <p class="subtitle">
+      One player turns the screen toward the group and asks Yes/No questions to guess the secret word!<br>
+      Tap the <strong>Right Edge</strong> for Got It, or <strong>Left Edge</strong> to Skip.
+    </p>
+
+    <div class="category-grid" id="category-grid">
+      <button class="cat-btn selected" onclick="selectCategory('Animals', this)">🐾 Animals</button>
+      <button class="cat-btn" onclick="selectCategory('Food & Drinks', this)">🍕 Food &amp; Drinks</button>
+      <button class="cat-btn" onclick="selectCategory('Movies & TV', this)">🎬 Movies &amp; TV</button>
+      <button class="cat-btn" onclick="selectCategory('Everyday Objects', this)">🎒 Objects</button>
+      <button class="cat-btn" onclick="selectCategory('Famous Characters', this)">🦸 Characters</button>
+      <button class="cat-btn" onclick="selectCategory('Mix Everything', this)">🎲 Mix All</button>
+    </div>
+
+    <div class="time-selector">
+      <span style="color:#aaa; font-weight:bold;">Round Time:</span>
+      <button class="time-btn" onclick="selectTime(60, this)">60s</button>
+      <button class="time-btn selected" onclick="selectTime(90, this)">90s</button>
+      <button class="time-btn" onclick="selectTime(120, this)">120s</button>
+    </div>
+
+    <button class="start-btn" onclick="startCountdown()">Start Round</button>
+  </div>
+
+  <!-- 2. COUNTDOWN SCREEN -->
+  <div id="countdown-screen" class="hidden">
+    <h2 style="color:#FFD700; font-size:2rem;">Turn the Screen Away From the Guesser!</h2>
+    <div id="countdown-number">3</div>
+    <p style="color:#ccc; font-size:1.2rem;">Ask Yes/No questions to figure out what you are!</p>
+  </div>
+
+  <!-- 3. ACTIVE GAMEPLAY SCREEN -->
+  <div id="play-screen" class="hidden">
+    <div class="touch-zone zone-skip" onclick="handleAnswer(false)">
+      <div class="zone-icon">✕</div>
+      <div>SKIP</div>
+      <div style="font-size:0.85rem; opacity:0.75; margin-top:6px;">(Tap Left)</div>
+    </div>
+
+    <div class="center-stage">
+      <div class="hud-top">
+        <div class="timer-pill">⏱ <span id="timer-display">90</span>s</div>
+        <div class="score-pill">✓ <span id="score-display">0</span></div>
+      </div>
+
+      <div id="word-display">ELEPHANT</div>
+
+      <div class="hint-footer">Category: <span id="active-cat-label">Animals</span></div>
+    </div>
+
+    <div class="touch-zone zone-correct" onclick="handleAnswer(true)">
+      <div class="zone-icon">✓</div>
+      <div>GOT IT!</div>
+      <div style="font-size:0.85rem; opacity:0.75; margin-top:6px;">(Tap Right)</div>
+    </div>
+  </div>
+
+  <!-- 4. RESULTS SCREEN -->
+  <div id="results-screen" class="hidden">
+    <h1>TIME'S UP!</h1>
+    <div class="final-score">Score: <span id="final-score-num">0</span></div>
+    <div class="summary-list" id="summary-list"></div>
+    <button class="start-btn" onclick="resetToSetup()">Play Again</button>
+  </div>
+
+  <script>
+    const WORD_BANK = {
+      'Animals': [
+        'Elephant', 'Penguin', 'Kangaroo', 'Octopus', 'Chameleon', 'Flamingo',
+        'Grizzly Bear', 'Dolphin', 'Porcupine', 'Sloth', 'Cheetah', 'Peacock',
+        'Bald Eagle', 'Platypus', 'Rattlesnake', 'Giraffe', 'Koala', 'Lobster',
+        'Hummingbird', 'Walrus', 'Scorpion', 'Moose', 'Beaver', 'Jellyfish'
+      ],
+      'Food & Drinks': [
+        'Pepperoni Pizza', 'Maple Syrup', 'Tacos', 'Cotton Candy', 'Spaghetti',
+        'Avocado', 'Root Beer Float', 'Pancakes', 'Popcorn', 'Sushi Roll',
+        'Watermelon', 'Grilled Cheese', 'Hot Dog', 'Ice Cream Cone', 'Nachos',
+        'Banana Split', 'French Fries', 'Cheeseburger', 'Donut', 'Peanut Butter'
+      ],
+      'Movies & TV': [
+        'Star Wars', 'Toy Story', 'Jurassic Park', 'Harry Potter', 'The Lion King',
+        'Frozen', 'Spider-Man', 'Finding Nemo', 'Minecraft Movie', 'SpongeBob',
+        'The Avengers', 'Shrek', 'Stranger Things', 'Mario Kart', 'Pokémon',
+        'Indiana Jones', 'The Grinch', 'Monsters Inc', 'Home Alone', 'Batman'
+      ],
+      'Everyday Objects': [
+        'Toothbrush', 'Umbrella', 'Toaster', 'Skateboard', 'Alarm Clock',
+        'Vacuum Cleaner', 'Flashlight', 'Backpack', 'Trampoline', 'Scissors',
+        'Microwave', 'Sunglasses', 'Bicycle Helmet', 'Lawnmower', 'Pillow',
+        'Shopping Cart', 'Fishing Rod', 'Blender', 'Telescope', 'Hammock'
+      ],
+      'Famous Characters': [
+        'Darth Vader', 'Mario', 'Elsa', 'Pikachu', 'Mickey Mouse', 'Wonder Woman',
+        'Shrek', 'Santa Claus', 'Sherlock Holmes', 'Captain America', 'Yoda',
+        'Scooby-Doo', 'Iron Man', 'Sonic the Hedgehog', 'Gandalf', 'Minion',
+        'Dracula', 'Harry Potter', 'Homer Simpson', 'SpongeBob SquarePants'
+      ]
+    };
+
+    let selectedCategory = 'Animals';
+    let roundDuration = 90;
+    let timeLeft = 90;
+    let score = 0;
+    let currentDeck = [];
+    let currentWord = '';
+    let roundHistory = [];
+    let timerInterval = null;
+    let isPlaying = false;
+
+    function selectCategory(cat, btn) {
+      selectedCategory = cat;
+      document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    function selectTime(seconds, btn) {
+      roundDuration = seconds;
+      document.querySelectorAll('.time-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+    }
+
+    function buildDeck() {
+      let pool = [];
+      if (selectedCategory === 'Mix Everything') {
+        Object.values(WORD_BANK).forEach(list => pool.push(...list));
+      } else {
+        pool = [...WORD_BANK[selectedCategory]];
+      }
+      // Shuffle deck
+      for (let i = pool.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [pool[i], pool[j]] = [pool[j], pool[i]];
+      }
+      return pool;
+    }
+
+    function startCountdown() {
+      document.getElementById('setup-screen').classList.add('hidden');
+      const cdScreen = document.getElementById('countdown-screen');
+      const cdNum = document.getElementById('countdown-number');
+      cdScreen.classList.remove('hidden');
+
+      let count = 3;
+      cdNum.textContent = count;
+
+      const cdTimer = setInterval(() => {
+        count--;
+        if (count > 0) {
+          cdNum.textContent = count;
+        } else {
+          clearInterval(cdTimer);
+          cdScreen.classList.add('hidden');
+          beginRound();
+        }
+      }, 1000);
+    }
+
+    function beginRound() {
+      currentDeck = buildDeck();
+      score = 0;
+      timeLeft = roundDuration;
+      roundHistory = [];
+      isPlaying = true;
+
+      document.getElementById('score-display').textContent = score;
+      document.getElementById('timer-display').textContent = timeLeft;
+      document.getElementById('active-cat-label').textContent = selectedCategory;
+      document.getElementById('play-screen').classList.remove('hidden');
+
+      nextWord();
+
+      timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById('timer-display').textContent = timeLeft;
+        if (timeLeft <= 0) {
+          endRound();
+        }
+      }, 1000);
+    }
+
+    function nextWord() {
+      if (currentDeck.length === 0) {
+        currentDeck = buildDeck();
+      }
+      currentWord = currentDeck.pop();
+      document.getElementById('word-display').textContent = currentWord;
+    }
+
+    function handleAnswer(gotIt) {
+      if (!isPlaying) return;
+
+      const playScreen = document.getElementById('play-screen');
+      playScreen.classList.remove('flash-correct', 'flash-skip');
+      void playScreen.offsetWidth; // trigger reflow
+
+      if (gotIt) {
+        score++;
+        document.getElementById('score-display').textContent = score;
+        playScreen.classList.add('flash-correct');
+      } else {
+        playScreen.classList.add('flash-skip');
+      }
+
+      roundHistory.push({ word: currentWord, gotIt });
+      nextWord();
+    }
+
+    function endRound() {
+      isPlaying = false;
+      clearInterval(timerInterval);
+      document.getElementById('play-screen').classList.add('hidden');
+      document.getElementById('results-screen').classList.remove('hidden');
+      document.getElementById('final-score-num').textContent = score;
+
+      const summaryList = document.getElementById('summary-list');
+      summaryList.innerHTML = '';
+
+      if (roundHistory.length === 0) {
+        summaryList.innerHTML = '<div style="text-align:center; color:#888;">No words answered this round.</div>';
+        return;
+      }
+
+      roundHistory.forEach(entry => {
+        const row = document.createElement('div');
+        row.className = 'summary-item';
+        row.innerHTML = `
+          <span class="${entry.gotIt ? 'item-got' : 'item-skip'}">${entry.word}</span>
+          <span>${entry.gotIt ? '✓ Got It' : '✕ Skipped'}</span>
+        `;
+        summaryList.appendChild(row);
+      });
+    }
+
+    function resetToSetup() {
+      document.getElementById('results-screen').classList.add('hidden');
+      document.getElementById('setup-screen').classList.remove('hidden');
+    }
+
+    // Keyboard support for easy tapping on laptop keys
+    window.addEventListener('keydown', (e) => {
+      if (!isPlaying) return;
+      if (e.key === 'ArrowRight' || e.key === ' ') {
+        e.preventDefault();
+        handleAnswer(true);
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        handleAnswer(false);
+      }
+    });
+  </script>
+</body>
+</html>
