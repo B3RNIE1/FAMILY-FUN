@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Arcade Pac-Man</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: none;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      width: 100vw;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Top HUD */
+    .hud-bar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      z-index: 5;
+    }
+
+    .stat-pill {
+      background: #141414;
+      border: 3px solid #FFD700;
+      border-radius: 14px;
+      padding: 6px 16px;
+      text-align: center;
+      min-width: 120px;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #FFD700;
+    }
+
+    .stat-val {
+      font-size: 1.4rem;
+      font-weight: 900;
+    }
+
+    .pad-badge {
+      background: #181818;
+      border: 2px solid #444;
+      color: #aaa;
+      border-radius: 20px;
+      padding: 6px 14px;
+      font-size: 0.85rem;
+      font-weight: bold;
+      text-align: center;
+    }
+
+    .pad-badge.connected {
+      border-color: #2ed573;
+      color: #2ed573;
+      box-shadow: 0 0 12px rgba(46, 213, 115, 0.3);
+    }
+
+    /* Maze Canvas Container */
+    .canvas-container {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 720px;
+      margin: 6px 0;
+      overflow: hidden;
+    }
+
+    canvas {
+      background-color: #080808;
+      border: 4px solid #FFD700;
+      border-radius: 16px;
+      box-shadow: 0 0 28px rgba(255, 215, 0, 0.2);
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* On-Screen Touch D-Pad */
+    .touch-controls {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      z-index: 5;
+      padding-bottom: 4px;
+    }
+
+    .dpad-btn {
+      background: #161616;
+      border: 3px solid #FFD700;
+      color: #FFD700;
+      border-radius: 14px;
+      width: 62px;
+      height: 50px;
+      font-size: 1.4rem;
+      font-weight: bold;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .dpad-btn.ghost-btn {
+      border-color: #ff4757;
+      color: #ff4757;
+    }
+
+    .dpad-btn:active {
+      background: #FFD700;
+      color: #080808;
+      transform: scale(0.92);
+    }
+
+    .dpad-btn.ghost-btn:active {
+      background: #ff4757;
+      color: #ffffff;
+    }
+
+    /* Overlay Screens */
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(8, 8, 8, 0.92);
+      backdrop-filter: blur(4px);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 24px;
+      z-index: 20;
+    }
+
+    h1 {
+      font-size: 2.8rem;
+      color: #FFD700;
+      letter-spacing: 2px;
+      margin-bottom: 10px;
+    }
+
+    .mode-grid {
+      display: flex;
+      gap: 18px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin: 20px 0;
+      max-width: 680px;
+      width: 100%;
+    }
+
+    .mode-card {
+      background: #151515;
+      border: 3px solid #FFD700;
+      border-radius: 18px;
+      padding: 22px;
+      flex: 1;
+      min-width: 240px;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .mode-card:active {
+      transform: scale(0.96);
+      background: #292200;
+    }
+
+    .mode-card h2 {
+      color: #FFD700;
+      font-size: 1.5rem;
+      margin-bottom: 8px;
+    }
+
+    .mode-card p {
+      color: #ccc;
+      font-size: 1rem;
+      line-height: 1.4;
+    }
+
+    .btn-primary {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 16px;
+      padding: 16px 40px;
+      font-size: 1.35rem;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+
+    .btn-primary:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top HUD -->
+  <div class="hud-bar">
+    <div class="stat-pill">
+      <div class="stat-label">Score</div>
+      <div class="stat-val" id="score-val" style="color:#FFD700;">0</div>
+    </div>
+
+    <div id="gamepad-status" class="pad-badge">🎮 Genesis Pad: Plug in &amp; Press Button</div>
+
+    <div class="stat-pill" id="lives-pill">
+      <div class="stat-label" id="right-label">Lives</div>
+      <div class="stat-val" id="lives-val">🟡🟡🟡</div>
+    </div>
+  </div>
+
+  <!-- Game Maze -->
+  <div class="canvas-container" id="swipe-area">
+    <canvas id="pacCanvas" width="532" height="588"></canvas>
+  </div>
+
+  <!-- On-Screen Touch D-Pad -->
+  <div class="touch-controls">
+    <button class="dpad-btn" id="btn-left" onpointerdown="handleTouchInput('LEFT')">◀</button>
+    <button class="dpad-btn" id="btn-up" onpointerdown="handleTouchInput('UP')">▲</button>
+    <button class="dpad-btn" id="btn-down" onpointerdown="handleTouchInput('DOWN')">▼</button>
+    <button class="dpad-btn" id="btn-right" onpointerdown="handleTouchInput('RIGHT')">▶</button>
+  </div>
+
+  <!-- Start Menu -->
+  <div id="start-overlay" class="overlay">
+    <h1>ARCADE PAC-MAN</h1>
+    <p style="color:#ccc; font-size:1.15rem;">Built for <strong>Sega Genesis Controller</strong>, <strong>Touchscreen</strong>, and <strong>Keyboard</strong>!</p>
+
+    <div class="mode-grid">
+      <div class="mode-card" onclick="startGame(1)">
+        <h2>🟡 1-Player Classic</h2>
+        <p>Clear all dots &amp; eat Power Pellets to hunt blue ghosts.<br><strong>Controls:</strong> Genesis D-Pad, Touch, or Arrows</p>
+      </div>
+      <div class="mode-card" style="border-color:#ff4757;" onclick="startGame(2)">
+        <h2 style="color:#ff4757;">👻 2-Player Ghost Hunt</h2>
+        <p><strong style="color:#FFD700;">P1 (Pac-Man):</strong> Genesis Pad / WASD<br><strong style="color:#ff4757;">P2 (Red Ghost):</strong> Touchscreen / Arrows</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over / Win Overlay -->
+  <div id="gameover-overlay" class="overlay hidden">
+    <h1 id="end-title">GAME OVER</h1>
+    <p id="end-sub" style="font-size:1.4rem; color:#ddd; margin-bottom:20px;">Final Score: 0</p>
+    <div style="display:flex; gap:16px; flex-wrap:wrap; justify-content:center;">
+      <button class="btn-primary" onclick="startGame(gameMode)">Play Again (Start / A)</button>
+      <button class="btn-primary" style="background:#222; color:#FFD700; border:2px solid #FFD700;" onclick="showMenu()">Change Mode</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('pacCanvas');
+    const ctx = canvas.getContext('2d');
+
+    const TILE = 28;
+    const COLS = 19;
+    const ROWS = 21;
+
+    // 1 = Wall, 0 = Dot, 2 = Power Pellet, 3 = Empty/Tunnel, 4 = Ghost House
+    const BASE_MAP = [
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+      [1,2,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,2,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,0,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,1,1,1,0,1,1,1,3,1,3,1,1,1,0,1,1,1,1],
+      [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
+      [1,1,1,1,0,1,3,1,1,4,1,1,3,1,0,1,1,1,1],
+      [3,3,3,3,0,3,3,1,4,4,4,1,3,3,0,3,3,3,3],
+      [1,1,1,1,0,1,3,1,1,1,1,1,3,1,0,1,1,1,1],
+      [3,3,3,1,0,1,3,3,3,3,3,3,3,1,0,1,3,3,3],
+      [1,1,1,1,0,1,0,1,1,1,1,1,0,1,0,1,1,1,1],
+      [1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,1],
+      [1,0,1,1,0,1,1,1,0,1,0,1,1,1,0,1,1,0,1],
+      [1,2,0,1,0,0,0,0,0,3,0,0,0,0,0,1,0,2,1],
+      [1,1,0,1,0,1,0,1,1,1,1,1,0,1,0,1,0,1,1],
+      [1,0,0,0,0,1,0,0,0,1,0,0,0,1,0,0,0,0,1],
+      [1,0,1,1,1,1,1,1,0,1,0,1,1,1,1,1,1,0,1],
+      [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1]
+    ];
+
+    let map = [];
+    let gameMode = 1;
+    let isRunning = false;
+    let score = 0;
+    let lives = 3;
+    let dotsRemaining = 0;
+    let frightTimer = 0;
+    let frameCount = 0;
+    let animId = null;
+
+    let pacman = { x: 9, y: 16, dir: { x: 0, y: 0 }, nextDir: { x: 0, y: 0 }, moveProgress: 0 };
+    let ghosts = [];
+
+    // Audio Synthesizer
+    let audioCtx = null;
+    let wakaToggle = false;
+    function playBeep(freq, type = 'sine', dur = 0.07, vol = 0.14) {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+      gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + dur);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + dur);
+    }
+
+    // Genesis Controller Polling
+    let padConnected = false;
+    let lastPadAction = 0;
+
+    function pollGamepad() {
+      const gps = navigator.getGamepads ? navigator.getGamepads() : [];
+      for (const gp of gps) {
+        if (!gp) continue;
+        if (!padConnected) {
+          padConnected = true;
+          const badge = document.getElementById('gamepad-status');
+          badge.textContent = '🎮 Genesis Pad: CONNECTED';
+          badge.classList.add('connected');
+        }
+
+        const up = gp.buttons[12]?.pressed || gp.axes[1] < -0.5;
+        const down = gp.buttons[13]?.pressed || gp.axes[1] > 0.5;
+        const left = gp.buttons[14]?.pressed || gp.axes[0] < -0.5;
+        const right = gp.buttons[15]?.pressed || gp.axes[0] > 0.5;
+
+        if (isRunning) {
+          if (up) pacman.nextDir = { x: 0, y: -1 };
+          else if (down) pacman.nextDir = { x: 0, y: 1 };
+          else if (left) pacman.nextDir = { x: -1, y: 0 };
+          else if (right) pacman.nextDir = { x: 1, y: 0 };
+        } else {
+          const btnPressed = gp.buttons.slice(0, 10).some(b => b.pressed);
+          const now = performance.now();
+          if (btnPressed && now - lastPadAction > 500) {
+            lastPadAction = now;
+            if (!document.getElementById('gameover-overlay').classList.contains('hidden')) {
+              startGame(gameMode);
+            } else if (!document.getElementById('start-overlay').classList.contains('hidden')) {
+              startGame(1);
+            }
+          }
+        }
+      }
+      requestAnimationFrame(pollGamepad);
+    }
+    requestAnimationFrame(pollGamepad);
+
+    function showMenu() {
+      isRunning = false;
+      cancelAnimationFrame(animId);
+      document.getElementById('gameover-overlay').classList.add('hidden');
+      document.getElementById('start-overlay').classList.remove('hidden');
+    }
+
+    function startGame(mode) {
+      gameMode = mode;
+      document.getElementById('start-overlay').classList.add('hidden');
+      document.getElementById('gameover-overlay').classList.add('hidden');
+
+      score = 0;
+      lives = 3;
+      frightTimer = 0;
+      dotsRemaining = 0;
+
+      map = BASE_MAP.map(row => [...row]);
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          if (map[r][c] === 0 || map[r][c] === 2) dotsRemaining++;
+        }
+      }
+
+      const dpadBtns = document.querySelectorAll('.dpad-btn');
+      if (mode === 2) {
+        dpadBtns.forEach(b => b.classList.add('ghost-btn'));
+      } else {
+        dpadBtns.forEach(b => b.classList.remove('ghost-btn'));
+      }
+
+      resetPositions();
+      updateHUD();
+      isRunning = true;
+      cancelAnimationFrame(animId);
+      loop();
+    }
+
+    function resetPositions() {
+      pacman = { x: 9, y: 16, dir: { x: 0, y: 0 }, nextDir: { x: 0, y: 0 }, moveProgress: 0 };
+      ghosts = [
+        { name: 'Blinky', x: 9, y: 8, dir: { x: -1, y: 0 }, nextDir: { x: -1, y: 0 }, color: '#ff4757', isP2: gameMode === 2, moveProgress: 0 },
+        { name: 'Pinky',  x: 9, y: 9, dir: { x: 0, y: -1 }, nextDir: { x: 0, y: -1 }, color: '#ff9ff3', isP2: false, moveProgress: 0 },
+        { name: 'Inky',   x: 8, y: 10, dir: { x: 0, y: -1 }, nextDir: { x: 0, y: -1 }, color: '#00d2d3', isP2: false, moveProgress: 0 },
+        { name: 'Clyde',  x: 10, y: 10, dir: { x: 0, y: -1 }, nextDir: { x: 0, y: -1 }, color: '#ff9f43', isP2: false, moveProgress: 0 }
+      ];
+    }
+
+    function updateHUD() {
+      document.getElementById('score-val').textContent = score;
+      document.getElementById('lives-val').textContent = '🟡'.repeat(Math.max(0, lives)) || '💀';
+    }
+
+    function canMove(x, y, isGhost = false) {
+      // Side wrap tunnel on row 10
+      if (y === 10 && (x < 0 || x >= COLS)) return true;
+      if (x < 0 || x >= COLS || y < 0 || y >= ROWS) return false;
+      const cell = map[y][x];
+      if (cell === 1) return false;
+      if (cell === 4 && !isGhost) return false;
+      return true;
+    }
+
+    function wrapX(x) {
+      if (x < 0) return COLS - 1;
+      if (x >= COLS) return 0;
+      return x;
+    }
+
+    function stepEntity(ent, speed, isGhost = false) {
+      ent.moveProgress += speed;
+      if (ent.moveProgress < 1) return;
+      ent.moveProgress = 0;
+
+      // Try buffered nextDir first
+      const nx = wrapX(ent.x + ent.nextDir.x);
+      const ny = ent.y + ent.nextDir.y;
+      if ((ent.nextDir.x !== 0 || ent.nextDir.y !== 0) && canMove(nx, ny, isGhost)) {
+        ent.dir = { ...ent.nextDir };
+      }
+
+      // Move in current dir
+      const cx = wrapX(ent.x + ent.dir.x);
+      const cy = ent.y + ent.dir.y;
+      if (canMove(cx, cy, isGhost)) {
+        ent.x = cx;
+        ent.y = cy;
+      }
+    }
+
+    function updateGhostAI(g) {
+      if (g.moveProgress + 0.085 < 1) return; // Decide at tile center
+
+      const dirs = [
+        { x: 0, y: -1 },
+        { x: 0, y: 1 },
+        { x: -1, y: 0 },
+        { x: 1, y: 0 }
+      ];
+
+      // Filter valid moves (avoid reversing unless trapped)
+      let valid = dirs.filter(d => {
+        if (d.x === -g.dir.x && d.y === -g.dir.y) return false;
+        return canMove(wrapX(g.x + d.x), g.y + d.y, true);
+      });
+
+      if (valid.length === 0) {
+        valid = dirs.filter(d => canMove(wrapX(g.x + d.x), g.y + d.y, true));
+      }
+
+      if (valid.length === 0) return;
+
+      // Escape ghost house first
+      if (map[g.y][g.x] === 4) {
+        g.nextDir = { x: 0, y: -1 };
+        return;
+      }
+
+      // Choose direction: chase Pac-Man (or flee if frightened)
+      let bestDir = valid[0];
+      let bestScore = frightTimer > 0 ? -Infinity : Infinity;
+
+      for (const d of valid) {
+        const tx = wrapX(g.x + d.x);
+        const ty = g.y + d.y;
+        const dist = Math.hypot(tx - pacman.x, ty - pacman.y) + (Math.random() * 2.5);
+        if (frightTimer > 0) {
+          if (dist > bestScore) { bestScore = dist; bestDir = d; }
+        } else {
+          if (dist < bestScore) { bestScore = dist; bestDir = d; }
+        }
+      }
+      g.nextDir = bestDir;
+    }
+
+    function loop() {
+      if (!isRunning) return;
+      frameCount++;
+
+      if (frightTimer > 0) frightTimer--;
+
+      // Move Pac-Man
+      stepEntity(pacman, 0.115, false);
+
+      // Eat Dots & Power Pellets
+      const tile = map[pacman.y][pacman.x];
+      if (tile === 0) {
+        map[pacman.y][pacman.x] = 3;
+        score += 10;
+        dotsRemaining--;
+        wakaToggle = !wakaToggle;
+        playBeep(wakaToggle ? 440 : 330, 'triangle', 0.05, 0.1);
+        updateHUD();
+      } else if (tile === 2) {
+        map[pacman.y][pacman.x] = 3;
+        score += 50;
+        dotsRemaining--;
+        frightTimer = 420; // ~7 seconds of blue ghosts
+        playBeep(660, 'sine', 0.25, 0.2);
+        updateHUD();
+      }
+
+      if (dotsRemaining <= 0) {
+        endGame('🏆 MAZE CLEARED!', `Pac-Man Wins! Final Score: ${score}`);
+        return;
+      }
+
+      // Update & Move Ghosts
+      for (const g of ghosts) {
+        if (!g.isP2) {
+          updateGhostAI(g);
+        } else if (map[g.y][g.x] === 4 && g.nextDir.x === 0 && g.nextDir.y === 0) {
+          g.nextDir = { x: 0, y: -1 };
+        }
+
+        const gSpeed = frightTimer > 0 ? 0.065 : (g.isP2 ? 0.105 : 0.088);
+        stepEntity(g, gSpeed, true);
+
+        // Collision check with Pac-Man
+        if (g.x === pacman.x && g.y === pacman.y) {
+          if (frightTimer > 0) {
+            // Eat blue ghost
+            score += 200;
+            playBeep(880, 'sine', 0.22, 0.22);
+            g.x = 9;
+            g.y = 9;
+            g.dir = { x: 0, y: -1 };
+            g.nextDir = { x: 0, y: -1 };
+            updateHUD();
+          } else {
+            // Pac-Man caught!
+            lives--;
+            playBeep(150, 'sawtooth', 0.35, 0.25);
+            updateHUD();
+            if (lives <= 0) {
+              const title = gameMode === 2 ? '👻 GHOST WINS!' : 'GAME OVER';
+              endGame(title, `Final Score: ${score}`);
+              return;
+            }
+            resetPositions();
+            break;
+          }
+        }
+      }
+
+      draw();
+      animId = requestAnimationFrame(loop);
+    }
+
+    function endGame(title, sub) {
+      isRunning = false;
+      cancelAnimationFrame(animId);
+      document.getElementById('end-title').textContent = title;
+      document.getElementById('end-sub').textContent = sub;
+      document.getElementById('gameover-overlay').classList.remove('hidden');
+    }
+
+    function draw() {
+      ctx.fillStyle = '#080808';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Maze Walls & Pellets
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const val = map[r][c];
+          const px = c * TILE;
+          const py = r * TILE;
+
+          if (val === 1) {
+            ctx.fillStyle = '#181818';
+            ctx.fillRect(px + 1, py + 1, TILE - 2, TILE - 2);
+            ctx.strokeStyle = '#FFD700';
+            ctx.lineWidth = 2;
+            ctx.strokeRect(px + 3, py + 3, TILE - 6, TILE - 6);
+          } else if (val === 0) {
+            ctx.fillStyle = '#ffeaa7';
+            ctx.beginPath();
+            ctx.arc(px + TILE / 2, py + TILE / 2, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          } else if (val === 2) {
+            const pulse = 6 + Math.sin(frameCount * 0.15) * 2;
+            ctx.fillStyle = '#FFD700';
+            ctx.beginPath();
+            ctx.arc(px + TILE / 2, py + TILE / 2, pulse, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+
+      // Draw Pac-Man with chomp animation
+      const pacX = pacman.x * TILE + TILE / 2;
+      const pacY = pacman.y * TILE + TILE / 2;
+      let angleOffset = 0;
+      if (pacman.dir.x === -1) angleOffset = Math.PI;
+      else if (pacman.dir.y === -1) angleOffset = -Math.PI / 2;
+      else if (pacman.dir.y === 1) angleOffset = Math.PI / 2;
+
+      const mouth = Math.abs(Math.sin(frameCount * 0.25)) * 0.35 * Math.PI;
+      ctx.fillStyle = '#FFD700';
+      ctx.beginPath();
+      ctx.moveTo(pacX, pacY);
+      ctx.arc(pacX, pacY, TILE * 0.44, angleOffset + mouth, angleOffset + Math.PI * 2 - mouth);
+      ctx.closePath();
+      ctx.fill();
+
+      // Draw Ghosts
+      for (const g of ghosts) {
+        const gx = g.x * TILE + TILE / 2;
+        const gy = g.y * TILE + TILE / 2;
+        const r = TILE * 0.42;
+
+        let bodyColor = g.color;
+        if (frightTimer > 0) {
+          bodyColor = (frightTimer < 120 && Math.floor(frameCount / 10) % 2 === 0) ? '#ffffff' : '#1e90ff';
+        }
+
+        ctx.fillStyle = bodyColor;
+        ctx.beginPath();
+        ctx.arc(gx, gy - 2, r, Math.PI, 0);
+        ctx.lineTo(gx + r, gy + r);
+        ctx.lineTo(gx + r * 0.33, gy + r * 0.65);
+        ctx.lineTo(gx, gy + r);
+        ctx.lineTo(gx - r * 0.33, gy + r * 0.65);
+        ctx.lineTo(gx - r, gy + r);
+        ctx.closePath();
+        ctx.fill();
+
+        // P2 Crown indicator on Blinky in 2-Player mode
+        if (g.isP2) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'bold 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('P2', gx, gy - r - 3);
+        }
+
+        // Ghost Eyes
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(gx - 4, gy - 3, 3.2, 0, Math.PI * 2);
+        ctx.arc(gx + 4, gy - 3, 3.2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#080808';
+        ctx.beginPath();
+        ctx.arc(gx - 4 + g.dir.x * 1.5, gy - 3 + g.dir.y * 1.5, 1.6, 0, Math.PI * 2);
+        ctx.arc(gx + 4 + g.dir.x * 1.5, gy - 3 + g.dir.y * 1.5, 1.6, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Touch D-Pad Controls (Pac-Man in 1P, Red Ghost in 2P)
+    function handleTouchInput(dirName) {
+      if (!isRunning) return;
+      const mapDir = {
+        UP: { x: 0, y: -1 },
+        DOWN: { x: 0, y: 1 },
+        LEFT: { x: -1, y: 0 },
+        RIGHT: { x: 1, y: 0 }
+      }[dirName];
+
+      if (gameMode === 1) {
+        pacman.nextDir = mapDir;
+      } else {
+        ghosts[0].nextDir = mapDir;
+      }
+    }
+
+    // Swipe Controls on Canvas
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const swipeArea = document.getElementById('swipe-area');
+
+    swipeArea.addEventListener('touchstart', (e) => {
+      touchStartX = e.touches[0].clientX;
+      touchStartY = e.touches[0].clientY;
+    }, { passive: false });
+
+    swipeArea.addEventListener('touchend', (e) => {
+      if (!isRunning) return;
+      const dx = e.changedTouches[0].clientX - touchStartX;
+      const dy = e.changedTouches[0].clientY - touchStartY;
+      if (Math.abs(dx) < 18 && Math.abs(dy) < 18) return;
+
+      if (Math.abs(dx) > Math.abs(dy)) {
+        handleTouchInput(dx > 0 ? 'RIGHT' : 'LEFT');
+      } else {
+        handleTouchInput(dy > 0 ? 'DOWN' : 'UP');
+      }
+    }, { passive: false });
+
+    // Keyboard Support (WASD = Pac-Man, Arrows = Pac-Man in 1P / Ghost in 2P)
+    window.addEventListener('keydown', (e) => {
+      if (!isRunning) return;
+      if (e.key === 'w' || e.key === 'W') pacman.nextDir = { x: 0, y: -1 };
+      if (e.key === 's' || e.key === 'S') pacman.nextDir = { x: 0, y: 1 };
+      if (e.key === 'a' || e.key === 'A') pacman.nextDir = { x: -1, y: 0 };
+      if (e.key === 'd' || e.key === 'D') pacman.nextDir = { x: 1, y: 0 };
+
+      if (gameMode === 1) {
+        if (e.key === 'ArrowUp') pacman.nextDir = { x: 0, y: -1 };
+        if (e.key === 'ArrowDown') pacman.nextDir = { x: 0, y: 1 };
+        if (e.key === 'ArrowLeft') pacman.nextDir = { x: -1, y: 0 };
+        if (e.key === 'ArrowRight') pacman.nextDir = { x: 1, y: 0 };
+      } else {
+        if (e.key === 'ArrowUp') ghosts[0].nextDir = { x: 0, y: -1 };
+        if (e.key === 'ArrowDown') ghosts[0].nextDir = { x: 0, y: 1 };
+        if (e.key === 'ArrowLeft') ghosts[0].nextDir = { x: -1, y: 0 };
+        if (e.key === 'ArrowRight') ghosts[0].nextDir = { x: 1, y: 0 };
+      }
+    });
+  </script>
+</body>
+</html>
