@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Connect 4</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+      user-select: none;
+    }
+
+    body {
+      background-color: #0a0a0a;
+      color: #ffffff;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+      max-width: 560px;
+      gap: 12px;
+    }
+
+    .score-box {
+      background: #141414;
+      border: 3px solid #333;
+      border-radius: 14px;
+      padding: 10px 18px;
+      text-align: center;
+      flex: 1;
+      transition: all 0.2s ease;
+    }
+
+    .score-box.active-p1 {
+      border-color: #FFD700;
+      box-shadow: 0 0 15px rgba(255, 215, 0, 0.35);
+    }
+
+    .score-box.active-p2 {
+      border-color: #ff4757;
+      box-shadow: 0 0 15px rgba(255, 71, 87, 0.35);
+    }
+
+    .score-label {
+      font-size: 0.95rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+    }
+
+    .p1-text { color: #FFD700; }
+    .p2-text { color: #ff4757; }
+
+    .score-num {
+      font-size: 1.6rem;
+      font-weight: bold;
+      margin-top: 2px;
+    }
+
+    #status-banner {
+      font-size: 1.4rem;
+      font-weight: bold;
+      color: #FFD700;
+      text-align: center;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .board-wrapper {
+      background-color: #161616;
+      border: 4px solid #FFD700;
+      border-radius: 20px;
+      padding: 12px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+      width: 100%;
+      max-width: 540px;
+      aspect-ratio: 7 / 6;
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      grid-template-rows: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .cell {
+      background-color: #080808;
+      border: 2px solid #2b2b2b;
+      border-radius: 50%;
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.1s ease;
+    }
+
+    .cell:active {
+      transform: scale(0.94);
+    }
+
+    .disc {
+      width: 86%;
+      height: 86%;
+      border-radius: 50%;
+      animation: dropIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .disc.p1 {
+      background: radial-gradient(circle at 30% 30%, #fff099, #FFD700 60%, #b39700);
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4);
+    }
+
+    .disc.p2 {
+      background: radial-gradient(circle at 30% 30%, #ff8a93, #ff4757 60%, #a81c28);
+      box-shadow: inset 0 -3px 6px rgba(0,0,0,0.4);
+    }
+
+    .cell.win-cell {
+      border-color: #ffffff;
+      box-shadow: 0 0 18px #ffffff;
+      animation: pulseWin 0.8s infinite alternate;
+    }
+
+    @keyframes dropIn {
+      from { transform: translateY(-180px) scale(0.8); opacity: 0.4; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    @keyframes pulseWin {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+
+    .reset-btn {
+      background-color: #FFD700;
+      color: #080808;
+      border: none;
+      border-radius: 14px;
+      padding: 14px 32px;
+      font-size: 1.2rem;
+      font-weight: bold;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+    }
+
+    .reset-btn:active {
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div id="box-p1" class="score-box active-p1">
+      <div class="score-label p1-text">Player 1 (Gold)</div>
+      <div id="score-p1" class="score-num">0</div>
+    </div>
+    <div id="box-p2" class="score-box">
+      <div class="score-label p2-text">Player 2 (Red)</div>
+      <div id="score-p2" class="score-num">0</div>
+    </div>
+  </div>
+
+  <div id="status-banner">Player 1's Turn</div>
+
+  <div id="board" class="board-wrapper"></div>
+
+  <button class="reset-btn" onclick="resetBoard()">New Round</button>
+
+  <script>
+    const ROWS = 6;
+    const COLS = 7;
+    let board = [];
+    let currentPlayer = 1;
+    let gameOver = false;
+    let scores = { 1: 0, 2: 0 };
+
+    const boardEl = document.getElementById('board');
+    const statusBanner = document.getElementById('status-banner');
+    const boxP1 = document.getElementById('box-p1');
+    const boxP2 = document.getElementById('box-p2');
+
+    function init() {
+      board = Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+      currentPlayer = 1;
+      gameOver = false;
+      renderBoard();
+      updateUI();
+    }
+
+    function renderBoard() {
+      boardEl.innerHTML = '';
+      for (let r = 0; r < ROWS; r++) {
+        for (let c = 0; c < COLS; c++) {
+          const cell = document.createElement('div');
+          cell.className = 'cell';
+          cell.dataset.row = r;
+          cell.dataset.col = c;
+          cell.onclick = () => handleColumnClick(c);
+
+          if (board[r][c] !== 0) {
+            const disc = document.createElement('div');
+            disc.className = `disc p${board[r][c]}`;
+            cell.appendChild(disc);
+          }
+          boardEl.appendChild(cell);
+        }
+      }
+    }
+
+    function handleColumnClick(col) {
+      if (gameOver) return;
+
+      let targetRow = -1;
+      for (let r = ROWS - 1; r >= 0; r--) {
+        if (board[r][col] === 0) {
+          targetRow = r;
+          break;
+        }
+      }
+
+      if (targetRow === -1) return; // Column full
+
+      board[targetRow][col] = currentPlayer;
+      const cellIndex = targetRow * COLS + col;
+      const targetCell = boardEl.children[cellIndex];
+      const disc = document.createElement('div');
+      disc.className = `disc p${currentPlayer}`;
+      targetCell.appendChild(disc);
+
+      const winCoords = checkWin(targetRow, col, currentPlayer);
+      if (winCoords) {
+        gameOver = true;
+        scores[currentPlayer]++;
+        document.getElementById(`score-p${currentPlayer}`).textContent = scores[currentPlayer];
+        statusBanner.textContent = `Player ${currentPlayer} Wins!`;
+        statusBanner.style.color = currentPlayer === 1 ? '#FFD700' : '#ff4757';
+        winCoords.forEach(([r, c]) => {
+          boardEl.children[r * COLS + c].classList.add('win-cell');
+        });
+        return;
+      }
+
+      if (board.every(row => row.every(cell => cell !== 0))) {
+        gameOver = true;
+        statusBanner.textContent = "It's a Draw!";
+        statusBanner.style.color = '#ffffff';
+        return;
+      }
+
+      currentPlayer = currentPlayer === 1 ? 2 : 1;
+      updateUI();
+    }
+
+    function updateUI() {
+      if (currentPlayer === 1) {
+        statusBanner.textContent = "Player 1's Turn (Gold)";
+        statusBanner.style.color = '#FFD700';
+        boxP1.className = 'score-box active-p1';
+        boxP2.className = 'score-box';
+      } else {
+        statusBanner.textContent = "Player 2's Turn (Red)";
+        statusBanner.style.color = '#ff4757';
+        boxP1.className = 'score-box';
+        boxP2.className = 'score-box active-p2';
+      }
+    }
+
+    function checkWin(r, c, player) {
+      const directions = [
+        [0, 1],  // Horizontal
+        [1, 0],  // Vertical
+        [1, 1],  // Diagonal down-right
+        [1, -1]  // Diagonal down-left
+      ];
+
+      for (const [dr, dc] of directions) {
+        let line = [[r, c]];
+
+        for (let step = 1; step < 4; step++) {
+          const nr = r + dr * step;
+          const nc = c + dc * step;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc] === player) {
+            line.push([nr, nc]);
+          } else break;
+        }
+
+        for (let step = 1; step < 4; step++) {
+          const nr = r - dr * step;
+          const nc = c - dc * step;
+          if (nr >= 0 && nr < ROWS && nc >= 0 && nc < COLS && board[nr][nc] === player) {
+            line.push([nr, nc]);
+          } else break;
+        }
+
+        if (line.length >= 4) return line;
+      }
+      return null;
+    }
+
+    function resetBoard() {
+      init();
+    }
+
+    init();
+  </script>
+</body>
+</html>
